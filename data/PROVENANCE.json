@@ -1,0 +1,34 @@
+{
+  "research_commit": "fb069f4a2ba44fe17e00623771a04abd18a98309",
+  "edition": "candidate",
+  "sources": {
+    "exhibits/gp-explorer.html": "f08b9dce0f46d73696f87f8e6256475f3c77f3ec663f9128f300f896d6e1836d",
+    "assets/data.js": "bbe8df0bd69f81b4a9763e4c59d076d12ca9514deb51e830e169d00255db304b",
+    "experiments/materials/gp/AUTHOR.md": "bc0e9aa6d535d94ce4e29a209392c4cd7689aad52ad27db44bc2ec9f20529ae4",
+    "experiments/materials/gp/build.py": "ad46b2e20f89052df1212be7f98524bf807b7f22b2dfe7cbb142ff5605e4c976",
+    "experiments/materials/gp/explanation.md": "3f7bb2c3d0f79b428873fc9c4afc57f32669f4c97645809482ee123f3abfa63f",
+    "experiments/materials/written/AUTHOR.md": "1afde68b735ede5699f1a42a04a091c3300bc139e46e9069b660e95683b6d1b8",
+    "experiments/materials/written/build.py": "ac55cf92b6a52715da4d907fa2d66e8d2e2c050dc00dfc94a013218c36e3da0f",
+    "experiments/materials/trained/PROTOCOL.txt": "27bf29c5b5d44bbac9e62f2a30cd6f842cc0a942f05387f3660e472a163ad066",
+    "experiments/materials/trained/EXTENSION.txt": "5acad7eb154a377aeec0d58a2817d3ecddd3ba01df81fe495cfcc47e8f3876ff",
+    "experiments/materials/table/AUTHOR.md": "3ce748c3bea613eae2ae13984de57e28b85e13e6305fe49f8af4ba47ef3cec71",
+    "experiments/materials/table/CONTRACT.md": "511d2f6aefe1e15673becea831a92684c5236854bf7affd9382d78e8715f216f",
+    "experiments/materials/table/build.py": "d834efd92f420118e2851f8c6d15847446d696e20085a0f776e0877668cb2221",
+    "experiments/materials/table/explanation.md": "fecf5ea3145cfe8ee9e2484226575dfb10934956d9441adc40702ab75a06aa32",
+    "experiments/materials/mines/AUTHOR.md": "4f41a7d2cf5f7c593e73ac4f08a90e677fed9b283f9dbd04594756e02a42631f",
+    "experiments/materials/mines/CONTRACT.md": "cdca1fc70e713bca9480e24d12b798233c715872731cba5e1aa3959f2f416d02",
+    "experiments/materials/mines/build.py": "2e2ba32f20d2a35d4c116dbc521526261f14980ff04fe806d48815fc6916f0be",
+    "experiments/materials/mines/explanation.md": "1267a23d7074f42c89baa43c62813dba6e47ffb42a59c70b3a639a39fcd73ffc"
+  },
+  "pinned_archive_blobs": {
+    "experiments/table_learner/reproduction/primary.json": "8fff88052bb22bed16c7cef2bfd03ebf77e4e83a877484e7f29183f0422bbd3d",
+    "experiments/table_learner/reproduction/measurements/measured-comparisons.json": "19838f00e8688ed7beead27904f2ffbc50fd73a3dbaa3767125065f84040a1a5",
+    "experiments/table_learner/reproduction/measurements/source-metrics.csv": "cd876fdcec365b3815cae0269ca882d9a96e889ea6219a039145c1db39b8868f",
+    "experiments/minesweeper/records/attempt-01/beginner-steps.jsonl.gz": "34098fb64b6c141b8211525e9b18775a641973d491243920fe6a10b080294e60",
+    "experiments/minesweeper/records/attempt-01/beginner.jsonl.gz": "47e5247319e1bf3f5e2677dc54b43b52602fb6ed485bd12d2e11e9811e36b94b",
+    "experiments/minesweeper/records/attempt-01/intermediate-steps.jsonl.part-0000.gz": "f511ad3c8c1601d6d981e0ed9992011122fdc89ee632872aa4ec5e2d8f104bd2",
+    "experiments/minesweeper/records/attempt-01/intermediate-steps.jsonl.part-0001.gz": "be5a2f016b1e933ebe056e3d0c33606fbc6c6d56dae4ca433e428cacb4123654",
+    "experiments/minesweeper/records/attempt-01/intermediate-steps.jsonl.part-0002.gz": "0203e85c20d4893d4bc47088a2ae7cae0887c632bdee27c710d9b29cd58de4a5",
+    "experiments/minesweeper/records/attempt-01/intermediate.jsonl.gz": "693e52b66c82089190ed60482062ab4d8bf76ad2f8a94bad23132e71fd9b4f1e"
+  }
+}

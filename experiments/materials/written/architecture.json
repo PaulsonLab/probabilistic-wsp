@@ -1,0 +1,50 @@
+{
+  "version": 3, "width": 1064, "workspace": 119, "positions": "absolute", "readouts": ["mass", "probability"],
+  "stages": [
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":6,"activation":"sin","gated":false,"norm":"none"},
+      {"heads":[],"ff":6,"activation":"tanh","gated":false,"norm":"none"},
+      {"heads":[],"ff":21,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":820,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[[1,820],[1,40]],"ff":1638,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":160,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":847,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":80,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":128,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2720,"activation":"relu","gated":true,"norm":"none"}]},
+    {"repeat":[2,0,0,0],"layers":[
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":32,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":64,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":656,"activation":"relu","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":16,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":8,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":4,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":1,"activation":"relu","gated":false,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[[1,1]],"ff":16,"activation":"sigmoid","gated":true,"norm":"none"},
+      {"heads":[],"ff":82,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[7,0,0,0],"layers":[
+      {"heads":[],"ff":224,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":177,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":3024,"activation":"sin","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[[1,59]],"ff":50,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":53,"activation":"relu","gated":true,"norm":"none"},
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":9,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":18,"activation":"relu","gated":false,"norm":"none"}]}
+  ]
+}

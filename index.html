@@ -1,0 +1,1344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Written, not trained · Joel A. Paulson</title>
+  <meta name="author" content="Joel A. Paulson">
+  <meta name="description" content="We asked AI to design how neural networks learn rather than train them for the task. Explore networks that update forecasts, learn from unfamiliar tables and reason about clues they have yet to see.">
+  <link rel="canonical" href="https://paulsonlab.github.io/probabilistic-wsp/">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Written, not trained">
+  <meta property="og:description" content="We asked AI to design how neural networks learn rather than train them for the task. Explore networks that update forecasts, learn from unfamiliar tables and reason about clues they have yet to see.">
+  <meta property="og:url" content="https://paulsonlab.github.io/probabilistic-wsp/">
+  <meta property="og:image" content="https://paulsonlab.github.io/probabilistic-wsp/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Written, not trained, by Joel A. Paulson. The written network’s forecast and uncertainty band after six measurements.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="bar" id="bar">
+  <div class="canvas">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>Probabilistic <abbr title="weight-space programming" style="text-decoration:none">WSP</abbr></a>
+    <span class="where" id="where" aria-live="polite"></span>
+    <nav aria-label="Publication">
+      <a class="nav-jump" href="#highlights">Introduction</a>
+      <a class="nav-jump" href="#decisive">I · Written vs. trained</a>
+      <a class="nav-jump" href="#writtentab">II · WrittenTab</a>
+      <a class="nav-jump" href="#minesweeper">III · Clue value</a>
+      <a class="secondary" href="#outlook">IV · Perspective</a>
+      <a class="secondary" href="experiments/index.html">Records</a>
+      <a class="secondary" href="supplement/index.html">Supplement</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <p id="chart-fallback" class="fallback-note">Static figures and measured results are available in the <a href="supplement/index.html">technical supplement</a>. The <a href="experiments/index.html">experiment records</a> include the original assignments.</p>
+  <!-- ====================================================================
+       OPENING: LIVE GP-PFN LEARNER (DESKTOP 2-COL; MOBILE REACHES STAGE IMMEDIATELY)
+       ==================================================================== -->
+  <section class="opening" aria-labelledby="title" data-where="">
+    <div class="canvas opening-grid">
+      <div class="opening-intro">
+        <p class="kicker">Probabilistic weight-space programming</p>
+        <h1 id="title">Written, <em>not&nbsp;trained</em></h1>
+        <p class="dek"><strong>Can AI design the way neural networks learn?</strong></p>
+        <p class="article-byline"><strong>Joel A. Paulson</strong><br>Gerald and Louise Battist Associate Professor<br>Department of Chemical and Biological Engineering, University of Wisconsin–Madison</p>
+        <p class="dek-sub">
+          The neural network on this page was never trained on examples. We started with a Gaussian process (GP), a model widely used in machine learning for regression [<a href="#ref-16">1</a>, <a href="#ref-17">2</a>]. We gave a pretrained AI, GPT-6.2 Astra, the GP assumptions for a smooth function measured with noise and asked it to build a network that carries out the calculation itself. Astra wrote a program that derives every weight from the mathematics of the model.</p>
+        <p class="dek-sub"><strong>The weights stay fixed, yet the network learns from each measurement it receives.</strong> Add one and watch the forecast and its uncertainty respond.</p>
+        <p class="hero-instruction">Click the plot to add a measurement, or use the arrow keys and Enter. Try a measurement preset, or choose Illustrated construction to see how the program sets the weights.</p>
+      </div>
+
+      <figure class="stage-wrap" id="exhibit-gp-stress" aria-labelledby="stage-note">
+        <div class="stage-top">
+          <span class="tag live" id="stage-tag">Loading forecast…</span>
+          <span class="add-hint"><span id="add-hint">Choose a measurement preset</span></span>
+        </div>
+
+        <div class="stage" id="stage">
+          <canvas id="stage-canvas" tabindex="0" aria-label="GP forecast. In live mode, use arrow keys to position a measurement and Enter to add it."></canvas>
+          <div class="beat" id="beat" aria-live="polite"></div>
+          <div class="hud" id="hud">
+            <span><b id="hud-weights">5,081</b>nonzero weights</span>
+            <span class="zero-grad"><b>0</b>gradient updates</span>
+            <span><b id="hud-obs">6</b>measurements</span>
+            <span class="right" id="hud-check"></span>
+          </div>
+        </div>
+
+        <div class="stage-controls" role="group" aria-label="Opening network controls">
+          <button type="button" class="btn-stage primary" id="play-build">▶ Illustrated construction (11 s)</button>
+          <button type="button" class="btn-stage" id="stop-build" hidden>Return to plot</button>
+          <span class="spacer" aria-hidden="true"></span>
+          <button type="button" class="btn-stage" id="preset-6" aria-pressed="true">6 points</button>
+          <button type="button" class="btn-stage" id="preset-16" aria-pressed="false">16 points</button>
+          <button type="button" class="btn-stage" id="clear-pts">Start empty</button>
+        </div>
+
+        <figcaption class="stage-note" id="stage-note">
+          The amber dots are noisy measurements. The mint line is the network’s estimate of the mean.
+          The shading shows its 95% uncertainty interval for the underlying function at each location. The mode label identifies live calculation or recorded forecasts.
+          <details class="stage-drawer">
+            <summary>Technical details &amp; experiment record</summary>
+            <div class="drawer-body">
+              <p>
+                <strong>Architecture &amp; constructor (<code>GP-PFN</code>, checkpoint <code>00002</code>):</strong>
+                An isolated authoring session wrote a deterministic Python/NumPy constructor (<code>build.py</code>)
+                that places 5,081 nonzero <code>float64</code> weights into a width-271 recurrent transformer with zero
+                gradient fitting. Four feedforward stages evaluate 65 Gaussian basis features on [−0.5, 1.5] and attach
+                a private noise axis to each observation (ℓ = 0.1, σ² = 0.01); an 8-layer recurrent block performs one
+                orthogonal projection pass per measurement, matching the standard double-precision GP calculation to
+                2.18&nbsp;×&nbsp;10<sup>−29</sup> nats mean noisy KL across 5,120 nonempty held-out queries (and transferring unchanged to
+                32 and 64 observations). Because posterior variance in a GP with fixed hyperparameters depends only on sensor
+                locations, four agreeing or 11σ-contradictory readings (+1.2, −1.1, +1.1, −1.2) at x = 0.45 leave the
+                identical 0.551 latent SD at nearby q = 0.39.
+                <a href="experiments/gp.html">Read full GP-PFN record →</a> ·
+                <a href="supplement/index.html#gp-pfn">Supplement §1 →</a>
+              </p>
+            </div>
+          </details>
+        </figcaption>
+      </figure>
+
+      <div class="opening-meta">
+        <div class="mini-flow night-flow" aria-label="How the opening experiment works">
+          <div class="flow-step">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="4" y="3" width="20" height="22" rx="2.5" fill="none" stroke="#f2a26b" stroke-width="1.6"/><line x1="8" y1="9" x2="20" y2="9" stroke="#e9efec" stroke-width="1.5"/><line x1="8" y1="14" x2="18" y2="14" stroke="#95aba8" stroke-width="1.5"/><line x1="8" y1="19" x2="15" y2="19" stroke="#f2a26b" stroke-width="1.5"/></svg>
+            <span><b>1 · Math specification</b>GP rules, zero weight fitting</span>
+          </div>
+          <span class="flow-arr" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="4" width="22" height="20" rx="2.5" fill="none" stroke="#6fd8c3" stroke-width="1.6"/><circle cx="9" cy="10" r="1.6" fill="#6fd8c3"/><circle cx="14" cy="14" r="1.6" fill="#e9efec"/><circle cx="19" cy="10" r="1.6" fill="#f2a26b"/><circle cx="9" cy="18" r="1.6" fill="#f2a26b"/><circle cx="19" cy="18" r="1.6" fill="#6fd8c3"/></svg>
+            <span><b>2 · Weight constructor</b>AI sets 5,081 nonzero weights</span>
+          </div>
+          <span class="flow-arr" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 18 C9 8, 15 22, 25 11" fill="none" stroke="#6fd8c3" stroke-width="2"/><circle cx="8" cy="13" r="2.3" fill="#f1b45b"/><circle cx="18" cy="16" r="2.3" fill="#f1b45b"/></svg>
+            <span><b>3 · Frozen learner</b>95% latent band responds to data</span>
+          </div>
+        </div>
+
+        <div class="prompt-bar">
+          <button type="button" class="prompt-btn night" data-open-prompt="gp">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 8l3 5M11 3l3 5-3 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Read the original assignment &amp; AI weight code
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       NEWS-STYLE INTRODUCTION & THREE DISCOVERIES
+       ==================================================================== -->
+  <section class="paper" id="highlights" data-where="Introduction">
+    <div class="canvas">
+      <div class="sec-kicker-row">
+        <span class="sec-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><path d="M4 19 C10 9, 16 9, 24 6" fill="none" stroke="#0d7a6f" stroke-width="1.8"/><path d="M4 19 C10 21, 16 21, 24 22" fill="none" stroke="#c0532a" stroke-width="1.8" stroke-dasharray="2.5 2.5"/><circle cx="4" cy="19" r="2.5" fill="#132326"/><circle cx="24" cy="6" r="2.8" fill="#0d7a6f"/></svg>
+        </span>
+        <p class="section-label">Translating statistics into neural weights</p>
+      </div>
+      <h2>Writing a learner instead of training one</h2>
+
+      <div class="measure">
+        <p class="lede">
+          How much should one more reading change a forecast? For the GP in the demonstration,
+          statistics gives an exact answer. Once we fix how strongly nearby values are correlated and how noisy the
+          instrument is, any set of readings determines a predictive mean and variance at every location. The usual
+          way to get a neural network to reproduce that answer is to train it on many simulated datasets until its
+          predictions approach the calculation. We wanted to know whether an AI could skip the training and write the
+          calculation into the weights.
+        </p>
+        <p>
+          A GP routine uses the same code each time it receives new data. In Astra’s network, the weights play the part of that code.
+          Once Astra’s Python program had set the weights, its job was over. When measurements arrived, the transformer
+          had to calculate the forecast itself. What it learned from those measurements was carried in its internal
+          activations while it made the prediction.</p>
+        <p>Astra could read the reference GP code, but expressing the calculation in attention heads and
+          feedforward layers was its own problem. Its first network updated the covariance matrix directly, one
+          observation at a time, and passed its development checks. Astra then tried a harder case in single
+          precision: eight readings of +1 and eight of −1 at two locations 1/1024 apart, with the prediction requested
+          just to their left. The forecast was still close, but its error was far larger than on ordinary data.
+          When Astra inspected the covariance matrix, the entry for the query and the second site differed slightly
+          from its counterpart across the diagonal. The two entries represent the same covariance and should agree.
+          Subtracting nearly equal numbers in single precision had broken the symmetry. Astra concluded that refining the arithmetic would leave the same weakness
+          in place, so it changed how the network stored the covariances.</p>
+        <p>The network we tested stores each observation and the query location as vectors. Their inner products,
+          multiplied by a known constant, approximate the GP covariances. Each observation also carries a private direction for its own measurement noise, so even two
+          readings at the same location remain distinct. Each measurement in turn removes its direction from all the
+          other vectors, as in the Gram–Schmidt procedure of linear algebra. The squared length left in the query’s
+          vector, multiplied by the same constant, is the remaining variance of the function there. A variance computed
+          this way is a sum of squares. It cannot go negative, and the symmetry the first design lost is built in.
+          Square-root forms of the Kalman filter use the same remedy for the same numerical problem.</p>
+        <p id="gp-agreement">
+          We then froze the weights and gave the network datasets Astra had never seen. Across 5,120 held-out
+          predictions with at least one observation, we compared its forecasts with the standard double-precision
+          GP calculation using <a href="https://statproofbook.github.io/D/kl.html">Kullback–Leibler (KL) divergence</a>,
+          which is zero when two distributions agree and grows when one gives too little probability to outcomes the
+          other considers likely. The mean was 2.18&nbsp;×&nbsp;10<sup>−29</sup> nats (the unit when natural logarithms
+          are used). In a separate Codex evaluation session, we solved the same equations in 70-digit arithmetic for 8,192
+          predictions, including datasets of 32 and 64 observations, larger than any Astra had tested during construction. The network’s
+          largest error in the predicted standard deviation was 4.0&nbsp;×&nbsp;10<sup>−16</sup>. The double-precision
+          reference itself was off by as much as 1.9&nbsp;×&nbsp;10<sup>−14</sup>.
+        </p>
+        <p>
+          Now put four readings at a single location, +1.2, −1.1, +1.1 and −1.2, when the instrument’s noise has a standard
+          deviation of 0.1. The uncertainty band nearby does not widen at all. It is exactly as wide as it would be
+          after four agreeing readings, because in a GP with fixed noise and length scale the variance
+          depends only on where we have measured, not on what we saw. A statistician looking at those readings would
+          begin to doubt the noise model. The network was built to trust it (<a href="exhibits/gp-explorer.html">try
+          this in the standalone explorer</a>). That faithfulness to the stated assumptions returns in Section I, where
+          it is both the written learner’s strength and its weakness.
+        </p>
+        <p>
+          Designing a computation by writing a network’s weights directly is called <strong>weight-space programming (WSP)</strong>.
+          Reading <em>Sparks of Weight-Space Programming</em> [<a href="#ref-1">3</a>] got me wondering how far it could
+          go. Takehi and colleagues showed that AI authors can construct networks that execute algorithms, and Elsayed
+          and colleagues showed in <em>Looped WSP</em> [<a href="#ref-2">4</a>] how such a network can repeat a
+          calculation over many steps. A GP is a natural first test of whether the same is possible when
+          the output is a probability distribution. But it is a case in which we already knew the right calculation.
+        </p>
+        <p>
+          Several explanations can fit every
+          measurement so far and still disagree about what happens next, and the experiment we choose depends on how
+          we weigh them. Could an AI design a learner that keeps such explanations in play, weighs each new measurement
+          against them and tells us what remains uncertain? We asked that in three settings: with the statistical
+          assumptions supplied, with the method left to the AI, and with the value of a measurement lying in a decision
+          still to come. The AI authors had development checks throughout, and in one study access to anonymized
+          development tables. In every construction, though, the weights came from the AI’s program rather than from
+          fitting them to examples.
+        </p>
+      </div>
+
+      <p class="highlights-head" id="central-findings">Three central findings</p>
+      <ol class="findings" aria-label="Three central findings">
+        <li>
+          <span class="f-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <rect x="2" y="2" width="32" height="32" rx="6" fill="#fff" stroke="#d8dcd5"/>
+              <line x1="8" y1="18" x2="28" y2="18" stroke="#b8c1bd" stroke-width="1.3"/>
+              <line x1="18" y1="8" x2="18" y2="28" stroke="#b8c1bd" stroke-width="1.3"/>
+              <circle cx="12" cy="18" r="2.6" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <circle cx="24" cy="18" r="2.6" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <circle cx="18" cy="12" r="2.6" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <circle cx="25" cy="11" r="4" fill="#c0532a"/>
+            </svg>
+          </span>
+          <div>
+            <span class="finding-title">The written network followed one decisive reading; trained networks hedged</span>
+            <p class="finding-body">We gave Astra the statistical rules behind a family of simulated experiments and asked for a network that predicts the next result. For comparison, we trained networks on up to ten million example tables per run, generated from the same rules. Then, in twelve prespecified cases, we changed a single reading: the only one that carried evidence about whether two inputs interact.</p>
+            <p class="finding-body">The written network moved almost all of its predicted probability from one range of outcomes to another, as the exact calculation says it should. The trained networks moved theirs about a quarter as far. Yet when we generated data that broke the rules both had been given, the trained networks’ broader forecasts earned better log scores on four of five tests.</p>
+          </div>
+          <a href="#decisive">Section I ↓</a>
+        </li>
+        <li>
+          <span class="f-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <rect x="2" y="2" width="32" height="32" rx="6" fill="#fff" stroke="#d8dcd5"/>
+              <rect x="7" y="9" width="8" height="18" rx="1.5" fill="none" stroke="#5a6d71" stroke-width="1.4"/>
+              <line x1="7" y1="15" x2="15" y2="15" stroke="#5a6d71" stroke-width="1.2"/>
+              <line x1="7" y1="21" x2="15" y2="21" stroke="#5a6d71" stroke-width="1.2"/>
+              <path d="M17 12 C21 12, 22 18, 28 18 M17 18 L28 18 M17 24 C21 24, 22 18, 28 18" fill="none" stroke="#0d7a6f" stroke-width="1.5"/>
+              <circle cx="28" cy="18" r="2.8" fill="#0d7a6f"/>
+            </svg>
+          </span>
+          <div>
+            <span class="finding-title">Left to choose its own method, Astra wrote a competitive learner for small tables</span>
+            <p class="finding-body">Given measurements for a handful of concrete mixes, how strong will the next one be? We asked Astra for a network that answers questions like this for any small numerical table, and left the method to it. Its network, WrittenTab, fits 27 candidate models to each new table. It weighs the candidates using both their fit to the table and an estimate of how accurately each would predict a row left out of the regression. WrittenTab combines their predictions to give a range of likely values.</p>
+            <p class="finding-body">With 32 examples, it outscored a cross-validated combination of five conventional methods on fourteen of twenty held-out families of real data. Giving it 64 examples instead of 16 improved its forecasts on all twenty. Against TabPFN-v2 [<a href="#ref-7">5</a>], a neural network trained on synthetic tables to make predictions on unfamiliar ones, its prediction loss was 3.2% higher on average.</p>
+          </div>
+          <a href="#writtentab">Section II ↓</a>
+        </li>
+        <li>
+          <span class="f-icon" aria-hidden="true">
+            <svg viewBox="0 0 36 36">
+              <rect x="2" y="2" width="32" height="32" rx="6" fill="#fff" stroke="#d8dcd5"/>
+              <rect x="7" y="12" width="11" height="11" rx="2" fill="rgba(13,122,111,0.12)" stroke="#0d7a6f" stroke-width="1.5"/>
+              <text x="12.5" y="20.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0d7a6f">?</text>
+              <path d="M20 15 L27 11 M20 20 L27 24" stroke="#132326" stroke-width="1.5" stroke-linecap="round"/>
+              <circle cx="28.5" cy="10.5" r="2.4" fill="#0d7a6f"/>
+              <circle cx="28.5" cy="24.5" r="2.4" fill="#c0532a"/>
+            </svg>
+          </span>
+          <div>
+            <span class="finding-title">The network could plan for a clue it hadn’t seen yet</span>
+            <p class="finding-body">In <a href="https://www.playminesweeper.com/how-to-play">Minesweeper</a>, each uncovered square shows how many of its neighbors hide mines. On one small board, we fixed the next click. If the square was safe, it would reveal either a 1, making the square directly below it the best next move, or a 2, meaning that same square held a mine. A good plan has to account for both before the click.</p>
+            <p class="finding-body">Astra wrote a network that weighs those possibilities in advance. On 35 small endgames, its estimates of the chance of winning matched the exact calculation for all 308 moves we checked. On those same boards, though, simpler rules picked equally good first moves. We could verify the planning, but not yet show that it led to better play.</p>
+          </div>
+          <a href="#minesweeper">Section III ↓</a>
+        </li>
+      </ol>
+      <div class="measure" id="probabilistic-wsp">
+        <p id="naming-the-direction">I’m tentatively calling this research direction <strong>probabilistic weight-space programming</strong> (though I’m open to a better name).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION I: WRITTEN VERSUS TRAINED
+       ==================================================================== -->
+  <section class="paper" id="decisive" data-where="I · Written vs. trained">
+    <div class="canvas">
+      <div class="sec-kicker-row">
+        <span class="sec-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><line x1="4" y1="14" x2="24" y2="14" stroke="#98a7a4" stroke-width="1.4"/><line x1="14" y1="4" x2="14" y2="24" stroke="#98a7a4" stroke-width="1.4"/><circle cx="8" cy="14" r="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/><circle cx="20" cy="14" r="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/><circle cx="14" cy="8" r="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/><circle cx="21" cy="7" r="3.6" fill="#c0532a"/></svg>
+        </span>
+        <p class="section-label">I · Written versus trained</p>
+      </div>
+      <h2>When one observation carries the evidence</h2>
+      <div class="measure">
+        <p>
+          Suppose you want to know whether two ingredients in a mixture interact. You can measure each ingredient
+          on its own a dozen times and still have little idea what happens when you put them together. One measurement
+          with both present could change your prediction for the next mixture completely. I wanted to know whether a
+          neural network would recognize when one reading matters that much.
+        </p>
+        <p>
+          We tested this with simulated experiments in which we could calculate the right answer. Each table had six
+          inputs and a noisy measured outcome. A network saw a few completed rows and a new set of inputs, and had to
+          say how likely each possible outcome was. The rule behind each table was hidden from the networks, but we
+          knew how the rules and the noise had been drawn. For any handful of rows, then, we could compute the
+          forecast those rows justified, including how much uncertainty should remain. Each rule used one or two of 39
+          possible terms, including squares, waves, thresholds and products of two inputs, with coefficients drawn from
+          a Gaussian distribution. Combined with two possible noise levels, that made
+          <strong>1,560 structure–noise combinations</strong>, any of which might explain a given table.
+        </p>
+        <p>
+          For the <strong>written learner</strong>, we gave GPT-6.2 Astra these assumptions and asked for a program
+          that sets a network’s weights to carry out the calculation. Astra’s network spreads all 1,560 explanations
+          across a bank of workspace tokens and updates them in parallel, weighing each by the evidence the rows
+          provide for it. For the <strong>trained learners</strong>, we used the same assumptions to generate up to
+          <strong>ten million example tables per run</strong> and adjusted the weights to improve the predictions,
+          the standard recipe for a prior-data fitted network, or PFN [<a href="#ref-6">6</a>]. Both kinds of network
+          then faced the same test tables with their weights fixed.
+        </p>
+        <p>
+          Each test table contained 4, 8 or 16 observations, and each network assigned probabilities to 50 ranges of
+          outcomes. Across 2,304 unseen queries, the written learner’s probabilities nearly matched the reference: on
+          average, only 7.51 × 10⁻⁹ of the probability would have had to move between ranges to make them
+          identical (the mean total variation distance).
+        </p>
+      </div>
+
+      <!-- SIMPLIFIED EXPERIMENT SCHEMATIC + CLICKABLE PROMPT BUTTON -->
+      <div class="exp-overview" aria-label="Section I experiment overview">
+        <div class="exp-steps">
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="3" y="4" width="22" height="28" rx="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <line x1="3" y1="11" x2="25" y2="11" stroke="#b8c1bd" stroke-width="1.2"/>
+              <line x1="3" y1="18" x2="25" y2="18" stroke="#b8c1bd" stroke-width="1.2"/>
+              <line x1="3" y1="25" x2="25" y2="25" stroke="#b8c1bd" stroke-width="1.2"/>
+              <path d="M29 26 L33 26 L33 14 L37 14 L37 22 L41 22" fill="none" stroke="#132326" stroke-width="1.6"/>
+            </svg>
+            <div>
+              <strong>1 · Shared table task</strong>
+              <span>Read 4, 8, or 16 rows (6 inputs) and forecast the next outcome across 50 bins.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="1.5" y="5" width="22" height="11" rx="2" fill="rgba(13,122,111,0.14)" stroke="#0d7a6f" stroke-width="1.4"/>
+              <text x="12.5" y="12.8" text-anchor="middle" font-size="6.6" font-weight="700" fill="#0d7a6f">0</text>
+              <rect x="1.5" y="20" width="22" height="11" rx="2" fill="rgba(192,83,42,0.12)" stroke="#c0532a" stroke-width="1.4"/>
+              <text x="12.5" y="27.8" text-anchor="middle" font-size="6.8" font-weight="700" fill="#c0532a">10M</text>
+              <path d="M25 10.5 L38 15.5 M25 25.5 L38 20.5" stroke="#98a7a4" stroke-width="1.4"/>
+              <circle cx="39.5" cy="18" r="2.8" fill="#132326"/>
+            </svg>
+            <div>
+              <strong>2 · Two ways to build it</strong>
+              <span>Astra wrote the weights for one learner. We trained the others on up to 10M example tables.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <circle cx="11" cy="18" r="3.2" fill="#fff" stroke="#5a6d71" stroke-width="1.4"/>
+              <circle cx="21" cy="18" r="4.5" fill="#c0532a"/>
+              <path d="M29 18 L39 10 M29 18 L39 25" stroke="#0d7a6f" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <strong>3 · Decisive-row test</strong>
+              <span>Keep the inputs fixed. Change one reading and see how far the forecast moves.</span>
+            </div>
+          </div>
+        </div>
+        <div class="exp-overview-foot">
+          <span>We tested 12 interaction cases with 4, 8 or 16 observations and compared three independent training runs.</span>
+          <button type="button" class="prompt-btn paper-btn" data-open-prompt="written">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 8l3 5M11 3l3 5-3 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Read the original assignment &amp; training spec
+          </button>
+        </div>
+      </div>
+
+      <div class="measure"><p>What makes a reading decisive is easiest to see in a four-row example. Suppose the interaction term is the product of two inputs, and in each of the first three rows one of those inputs is zero. The product is then zero in those rows however strong the interaction is, so they say nothing about it.</p>
+        <p>Only the fourth row has both inputs nonzero. Its outcome is the sole evidence about the interaction, and at a new set of inputs where the product has the opposite sign, it can swing the forecast from one side to the other.</p>
+        <p>Figure 1A compares how far the networks moved in twelve such cases with how far they moved when the evidence for an interaction was spread across several rows.</p></div>
+
+      <!-- FIGURE 1A: PERCENTAGE-POINT BAR CONTRAST -->
+      <figure class="fig-block" id="fig1a" aria-labelledby="fig1a-title">
+        <div class="fig-head">
+          <span class="fig-num">Figure 1A</span>
+          <span class="title" id="fig1a-title">When one measurement carries the evidence</span>
+          <span class="prov-tag">Aggregate · 12 cases × 3 trained runs</span>
+        </div>
+
+        <div class="svg-card">
+          <div class="sub-ctrl-bar">
+            <span class="sub-ctrl-note">The bars show the average change in a designated outcome's predicted probability, in percentage points. Choose a training budget or select a row to explore the forecasts.</span>
+            <div class="ctrl-group" role="group" aria-label="Trained network budget">
+              <button type="button" class="seg-btn tiny" data-f1a-exp="1M" aria-pressed="false">1M tables</button>
+              <button type="button" class="seg-btn tiny" data-f1a-exp="3M" aria-pressed="false">3M</button>
+              <button type="button" class="seg-btn tiny" data-f1a-exp="10M" aria-pressed="true">10M tables</button>
+              <button type="button" class="seg-btn tiny play-pill" id="f1a-play">▶ Step 1M → 10M</button>
+            </div>
+          </div>
+
+          <svg id="svg-contrast" class="chart-svg" role="img" aria-label="Mean change in predicted probability on twelve paired cases, comparing written forecasts with the selected training checkpoint"></svg>
+
+          <details class="supporting-dots" id="dots-drawer">
+            <summary>Show all 12 individual test cases (4, 8, and 16 rows) and 3 training runs</summary>
+            <div class="supporting-body">
+              <svg id="svg-cases-dots" class="chart-svg" role="img" aria-label="Per-case scatter plot showing all 12 registered test cases and 3 trained seeds"></svg>
+              <div class="dot-hover-readout" id="dot-readout">Hover or tap any dot above to inspect that individual test case.</div>
+            </div>
+          </details>
+        </div>
+      </figure>
+
+      <div class="measure">
+        <p>
+          When the evidence was spread out, the trained networks behaved much like the written learner. After ten million training tables per run, they shifted the designated outcome’s probability by 95.5 percentage points on average, against 100.0 for the written learner. When a single row carried the evidence, the gap opened wide. The written learner shifted by <strong>99.6 percentage points</strong> and the trained networks by <strong>24.1</strong>.</p>
+        <p>More training helped only slowly, raising the trained networks’ shift from 19.5 points at one million tables to 24.1 at ten million, and none of them passed the full registered interaction test on any of the twelve cases. Figure 1B lets you explore one case directly. Switch the decisive measurement from zero to positive and compare the forecasts at a query where the product has the opposite sign.</p>
+      </div>
+
+      <!-- FIGURE 1B: LOCKED-LAYOUT COMPACT INTERACTIVE FORECAST COMPARISON -->
+      <div id="exhibit-pfn">
+        <figure class="fig-block fig-compact" id="fig1b" aria-labelledby="fig1b-title">
+          <div class="fig-head">
+            <span class="fig-num">Figure 1B</span>
+            <span class="title" id="fig1b-title">Selected four-row case: change one measurement and compare 50-bin forecasts</span>
+            <span class="prov-tag">Selected 4-row case · archived outputs</span>
+          </div>
+
+          <div class="explorer-bar" role="region" aria-label="Forecast comparison controls">
+            <div class="ctrl-group state-group" role="group" aria-label="Measurement value" id="state-btns">
+              <span class="ctrl-label">Evidence:</span>
+              <button type="button" class="seg-btn accent fixed-pill" id="btn-state-b" aria-pressed="true">Positive</button>
+              <button type="button" class="seg-btn accent fixed-pill" id="btn-state-a" aria-pressed="false">Flat (0.0)</button>
+            </div>
+            <div class="ctrl-group mode-switch" role="group" aria-label="Evidence pattern">
+              <span class="ctrl-label">Pattern:</span>
+              <button type="button" class="seg-btn fixed-mode" id="mode-corner" aria-pressed="true">One row</button>
+              <button type="button" class="seg-btn fixed-mode" id="mode-checker" aria-pressed="false">All 4 rows</button>
+            </div>
+          </div>
+
+          <div class="explorer-compact">
+            <div class="side-pane">
+              <div class="schem-and-stats">
+                <svg id="svg-schem" class="schem-svg" role="img" aria-label="Schematic of the two active coordinates, projected from six inputs"></svg>
+                <div class="compact-stats" aria-live="polite">
+                  <div class="readout-title">P(new outcome &lt; −0.5)</div>
+                  <div class="stat-item written">
+                    <span class="s-who">Written <small id="ro-exact">(Bayes 1.00)</small></span>
+                    <span class="s-val" id="ro-written">1.00</span>
+                  </div>
+                  <div class="stat-item trained">
+                    <span class="s-who">Trained (3 runs)</span>
+                    <span class="s-val" id="ro-trained">0.36 · 0.41 · 0.28</span>
+                  </div>
+                </div>
+              </div>
+              <p class="geom-caption" id="geom-why"></p>
+            </div>
+
+            <div class="dist-pane">
+              <svg tabindex="0" id="svg-dist" class="chart-svg" role="img" aria-label="50-bin predictive probability distribution over the new outcome"></svg>
+              <div class="fig-foot">
+                <div class="legend" id="dist-legend"></div>
+                <span class="bin-readout" id="bin-readout" aria-live="polite">Point to bins or use ← and →</span>
+              </div>
+            </div>
+          </div>
+        </figure>
+      </div>
+
+      <!-- COUNTERWEIGHT: WHEN ASSUMPTIONS ARE WRONG -->
+      <div class="measure">
+        <h3 class="subhead">What if we gave the learner the wrong assumptions?</h3>
+        <p>
+          The written network did what we asked. When the data came from one of the relationships in its
+          instructions, its predictions matched the mathematical answer, and it gave a decisive measurement almost
+          all the weight it deserved. But the instructions also told it which relationships were possible. Take a
+          response that jumps when an input crosses a threshold. Our assumptions allowed the jump only at zero. If the
+          real jump happens somewhere else, even a perfect calculation is weighing the wrong set of explanations.
+        </p>
+        <p>
+          We tested five ways the data could depart from our assumptions. On four of them the trained networks gave
+          better forecasts by <em>log loss</em>, a score that penalizes a model heavily when it gives the observed
+          outcome very little chance. Their broader forecasts often left more room for what actually happened. The
+          written learner won on the fifth, where three or four familiar terms acted together, a departure in which
+          every building block was still one it knew. Select a test in Figure 1C; a negative difference means the
+          trained forecasts had lower loss.
+        </p>
+        <p>
+          This makes me reconsider the assignment I gave the AI. When we expect future measurements to differ from
+          the training data, we can deliberately vary the training examples or add realistic noise. What is the
+          equivalent for a written learner? If a threshold might sit in different places from one experiment to the
+          next, we could ask the AI for a learner that allows several threshold locations and lets the observations
+          decide which are plausible. Would that protect it against a misplaced threshold while preserving its sharp
+          response to a genuinely decisive reading? We tested only the original assignment, so the revised prompt and
+          its trade-off remain open questions.
+        </p>
+      </div>
+
+      <!-- FIGURE 1C: INTERACTIVE AGGREGATE + CHIP SELECTOR -->
+      <div id="exhibit-pfn-ood">
+        <figure class="fig-block" id="fig1c" aria-labelledby="fig1c-title">
+          <div class="fig-head">
+            <span class="fig-num">Figure 1C</span>
+            <span class="title" id="fig1c-title">Prediction loss when the true mechanism lies outside the assumed family</span>
+            <span class="prov-tag">Aggregate &amp; 5 shifts · 320 queries</span>
+          </div>
+          <div class="svg-card">
+            <div class="ood-chips" id="ood-chips" role="group" aria-label="Select out-of-family test"></div>
+            <svg id="svg-ood-summary" class="chart-svg" role="img" aria-label="Interactive interval plot showing Trained 10M minus Written Learner log-loss difference across out-of-family shifts"></svg>
+            <p class="summary-caption" id="ood-caption">
+              The trained networks had lower log loss on four of the five tests. Giving each test equal weight, the mean difference (trained minus written) was −0.381 nats per prediction (paired 95% interval −0.75 to −0.07).
+            </p>
+          </div>
+        </figure>
+      </div>
+
+      <p class="note measure">
+        Both approaches saw the same tables and predicted the same outcomes, but the networks differed in size,
+        available workspace and numerical precision. The comparison cannot tell us why the trained forecasts
+        were broader, or whether training generally produces more robust learners.
+        <a href="experiments/written.html">Written Learner record →</a> ·
+        <a href="experiments/trained.html">Trained PFN record →</a>
+      </p>
+
+      <!-- OPTIONAL TECHNICAL EXPLORATION -->
+      <details class="explore-drawer" id="secondary-evidence">
+        <summary>
+          <span>Optional exploration · All 5 shifts side by side, scoring diagnostics, and bimodal low-probability valleys</span>
+          <span class="sum-hint">Expand details ↓</span>
+        </summary>
+        <div class="explore-body">
+          <div class="explore-sub">
+            <h4>1 · All five out-of-family shifts &amp; variance-broadening diagnostic</h4>
+            <p>
+              How much could broader forecasts help on their own? We added the same variance (0.45²) to each component of the Bayesian forecast, keeping its mean and weight fixed. This lowered mean log loss by 0.230 nats relative to the written learner, against the trained networks’ 0.381 nats on the same comparison. Broadening alone thus recovers a good part of the trained networks’ advantage on these five tests, but not all of it. With the ranked probability score, which measures error across the whole cumulative distribution, the trained-minus-written difference was +0.0024 (95% interval −0.0018 to +0.0065).
+            </p>
+            <div class="sub-ctrl-bar">
+              <div class="ctrl-group" role="group" aria-label="Out-of-family metric">
+                <span class="ctrl-label">Metric:</span>
+                <button type="button" class="seg-btn tiny" data-sec-ood="logloss" aria-pressed="true">Realized log loss (nats)</button>
+                <button type="button" class="seg-btn tiny" data-sec-ood="rps" aria-pressed="false">Ranked Probability Score</button>
+              </div>
+            </div>
+            <div class="svg-card">
+              <svg id="svg-sec-ood" class="chart-svg" role="img" aria-label="Five-mechanism misspecification forest plot"></svg>
+              <div class="fig-foot">
+                <div class="legend">
+                  <span><i class="sw-dot" style="background:var(--trained)"></i>10M Trained minus Written (95% bootstrap CI)</span>
+                  <span><i class="sw-diamond" style="background:var(--broad)"></i>Exact Bayes broadened (+0.45²) minus Written</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="explore-sub">
+            <h4>2 · Training progression (1k → 10M tables) &amp; bimodal feature ambiguity</h4>
+            <p>
+              Inspect how forecasts evolve across 1M, 3M, and 10M training tables, or examine the prespecified four-row
+              feature-ambiguity test (<code>diagnostics/feature/0</code>) where exact Bayes leaves 1.28% mass in the
+              low-probability valley [−0.5, +0.5] between two rival peaks versus 19.8%–22.4% in the 10M runs.
+            </p>
+            <div class="sub-ctrl-bar">
+              <div class="ctrl-group" role="group" aria-label="Diagnostic case">
+                <span class="ctrl-label">Case:</span>
+                <button type="button" class="seg-btn tiny" data-sec-case="axialB" aria-pressed="true">One row</button>
+                <button type="button" class="seg-btn tiny" data-sec-case="ambiguous" aria-pressed="false">Bimodal ambiguity</button>
+                <button type="button" class="seg-btn tiny" data-sec-case="outcomeA" aria-pressed="false">Resolved peak A</button>
+              </div>
+              <div class="ctrl-group" role="group" aria-label="Training exposure">
+                <span class="ctrl-label">Training tables:</span>
+                <button type="button" class="seg-btn tiny accent" data-sec-exp="1M" aria-pressed="false">1M</button>
+                <button type="button" class="seg-btn tiny accent" data-sec-exp="3M" aria-pressed="false">3M</button>
+                <button type="button" class="seg-btn tiny accent" data-sec-exp="10M" aria-pressed="true">10M</button>
+              </div>
+            </div>
+            <div class="svg-card">
+              <svg id="svg-sec-dist" class="chart-svg" role="img" aria-label="Secondary distribution comparison across training exposures"></svg>
+              <div class="fig-foot" id="sec-dist-caption"></div>
+            </div>
+            <div class="data-table-wrap" tabindex="0">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Evaluation Bank &amp; Model</th>
+                    <th>Mean KL (nats)</th>
+                    <th>Mean TV</th>
+                    <th>1-Row Shift (pp)</th>
+                    <th>Distributed Shift (pp)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td>Original reserve · Written learner</td><td>6.74 × 10⁻¹⁵</td><td>7.67 × 10⁻⁹</td><td>—</td><td>—</td></tr>
+                  <tr><td>Original reserve · Trained 1k → 10k → 100k</td><td>1.422 → 0.783 → 0.645</td><td>0.665 → 0.451 → 0.392</td><td>—</td><td>—</td></tr>
+                  <tr class="group-start"><td>Fresh extension · Written learner</td><td>6.67 × 10⁻¹⁵</td><td>7.40 × 10⁻⁹</td><td>99.6</td><td>100.0</td></tr>
+                  <tr><td>Fresh extension · Trained 1M</td><td>0.567</td><td>0.363</td><td>19.5</td><td>89.1</td></tr>
+                  <tr><td>Fresh extension · Trained 3M</td><td>0.553</td><td>0.356</td><td>22.1</td><td>90.1</td></tr>
+                  <tr><td>Fresh extension · Trained 10M</td><td><strong>0.520</strong></td><td><strong>0.344</strong></td><td><strong>24.1</strong></td><td><strong>95.5</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION II: WRITTENTAB — DESIGNING A STATISTICAL LEARNING PROCEDURE
+       ==================================================================== -->
+  <section class="paper" id="writtentab" data-where="II · WrittenTab">
+    <div class="canvas">
+      <div class="sec-kicker-row">
+        <span class="sec-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><rect x="4" y="5" width="7" height="18" rx="1.4" fill="none" stroke="#5a6d71" stroke-width="1.5"/><line x1="4" y1="11" x2="11" y2="11" stroke="#5a6d71" stroke-width="1.2"/><line x1="4" y1="17" x2="11" y2="17" stroke="#5a6d71" stroke-width="1.2"/><path d="M13 9 C17 9, 18 14, 23 14 M13 14 L23 14 M13 19 C17 19, 18 14, 23 14" fill="none" stroke="#0d7a6f" stroke-width="1.5"/><circle cx="23.5" cy="14" r="2.6" fill="#0d7a6f"/></svg>
+        </span>
+        <p class="section-label">II · Designing the learning procedure</p>
+      </div>
+      <h2>When nobody supplies the formula</h2>
+
+      <div class="measure">
+        <p>
+          Sixteen measurements of concrete strength might be explained equally well by a simple trend and by a more
+          complicated dependence on the mix. If the two fits disagree about a new batch, both their disagreement and the scatter in the measurements
+          contribute to the uncertainty about its strength.
+        </p>
+        <p>
+          In Section I we supplied the statistical assumptions, and with them the rule for weighing competing
+          explanations. Here I wanted to see what Astra would devise if we left that judgment to it. We specified only
+          what the network would receive, a small table of numbers and a new set of inputs, and what it had to return,
+          nine quantiles of the predicted outcome. Which relationships to consider, how much weight to give each one
+          and how to express the uncertainty were Astra’s decisions. The same weights had to work on any table,
+          whether the outcome was concrete strength or the sound level of an airfoil in a wind tunnel.
+        </p>
+        <p>
+          During development, Astra could inspect data from eight anonymized source families and use feedback to
+          revise its design. It could not fit the network’s weights to those data. We kept the twenty families used
+          for assessment hidden until the weights were frozen. Astra’s explanation shows the development data shaping
+          its choices. One family had a strongly skewed response (skewness about 3.9); in another, the outcome was
+          correlated at 0.92 with a single input, yet its scatter varied more than sevenfold along that input. Astra
+          cited observations like these as reasons for the range of models it included, among them non-Gaussian
+          predictive distributions, and stated that it did not use them to fit constants.
+        </p>
+        <p>The network Astra designed, which we call <strong>WrittenTab</strong>, considers 27 candidate models whenever it reads a new table. Nine describe different ways the outcome might depend on the inputs, from regularized linear fits to smooth and abrupt nonlinear ones; one of the nine ignores the inputs entirely. Each is paired with three ways of transforming the response.</p>
+        <p>WrittenTab scores each candidate partly on how well it fits the table. From the same fit, it also estimates how well the candidate would predict each row if that row were left out of the regression. The estimate is approximate because the response transformations and feature weights still use the full table, including the row in question. The scores set the weight on each candidate, and the candidates’ errors and uncertainty at the new inputs help set the width of the forecast. For each query the network returns nine predictive quantiles, the outermost two marking its central 90% interval.</p>
+      </div>
+
+      <!-- WRITTENTAB 3-STEP EXPERIMENT OVERVIEW + PROMPT BUTTON -->
+      <div class="exp-overview" aria-label="WrittenTab experiment overview">
+        <div class="exp-steps">
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="4" y="4" width="24" height="28" rx="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <line x1="4" y1="11" x2="28" y2="11" stroke="#b8c1bd" stroke-width="1.2"/>
+              <line x1="12" y1="4" x2="12" y2="32" stroke="#b8c1bd" stroke-width="1.2"/>
+              <line x1="20" y1="4" x2="20" y2="32" stroke="#b8c1bd" stroke-width="1.2"/>
+              <text x="36" y="21" text-anchor="middle" font-size="11" font-weight="700" fill="#0d7a6f">?</text>
+            </svg>
+            <div>
+              <strong>1 · Unfamiliar table in</strong>
+              <span>16, 32, or 64 labeled rows (1–32 numeric columns) plus one new query; no formula given.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="3" y="6" width="16" height="7" rx="1.5" fill="rgba(13,122,111,0.14)" stroke="#0d7a6f" stroke-width="1.3"/>
+              <rect x="3" y="15" width="16" height="7" rx="1.5" fill="rgba(13,122,111,0.14)" stroke="#0d7a6f" stroke-width="1.3"/>
+              <rect x="3" y="24" width="16" height="7" rx="1.5" fill="rgba(90,109,113,0.12)" stroke="#5a6d71" stroke-width="1.3"/>
+              <path d="M21 9.5 L35 18 M21 18.5 L35 18 M21 27.5 L35 18" stroke="#0d7a6f" stroke-width="1.4"/>
+              <circle cx="37" cy="18" r="3" fill="#0d7a6f"/>
+            </svg>
+            <div>
+              <strong>2 · 27 candidate models inside</strong>
+              <span>9 covariance &amp; intercept models × 3 response scales fitted and scored in one pass.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <line x1="6" y1="18" x2="38" y2="18" stroke="#0d7a6f" stroke-width="1.8"/>
+              <rect x="14" y="14" width="16" height="8" rx="2" fill="rgba(13,122,111,0.22)" stroke="#0d7a6f" stroke-width="1.4"/>
+              <circle cx="22" cy="18" r="2.8" fill="#fff" stroke="#0d7a6f" stroke-width="2"/>
+            </svg>
+            <div>
+              <strong>3 · Nine predictive quantiles</strong>
+              <span>5th–95th percentiles scored once across 20 held-out source families.</span>
+            </div>
+          </div>
+        </div>
+        <div class="exp-overview-foot">
+          <span>8 anonymized dev families during authorship · 0 gradient weight updates · author absent during evaluation.</span>
+          <button type="button" class="prompt-btn paper-btn" data-open-prompt="table">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 8l3 5M11 3l3 5-3 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Read the original WrittenTab assignment &amp; AI weight code
+          </button>
+        </div>
+      </div>
+
+      <div class="measure">
+        <p>Our primary comparator combines five conventional regression models: two regularized linear models, two smooth nonlinear models and a tree ensemble. Using only the labeled rows in a table, it estimates how well each model predicts temporarily held-out rows, a process known as cross-validation (CV), and uses those estimates to combine the forecasts and set their uncertainty. We call the result the CV ensemble. The test outcomes play no part in it.</p>
+        <p>Our second comparator is TabPFN-v2 [<a href="#ref-7">5</a>], a foundation model pretrained to make predictions from small numerical tables. We used it as an external benchmark for WrittenTab.</p>
+        <p>Figure 2A follows two prespecified queries from unrelated fields: the compressive strength of a concrete specimen (the load per unit area it withstands, in megapascals, MPa) and the self-noise of an airfoil in a wind tunnel (in decibels, dB, a
+        logarithmic scale). Step from 16 to 32 to 64 measurements and watch both the median forecast and its interval.
+        The network is the same for both problems and all three sizes; only the table changes.</p></div>
+
+      <!-- FIGURE 2A: SAME NETWORK ON CONCRETE & AIRFOIL PHYSICAL MEASUREMENTS -->
+      <figure class="fig-block" id="fig2a" aria-labelledby="fig2a-title">
+        <div class="fig-head">
+          <span class="fig-num">Figure 2A</span>
+          <span class="title" id="fig2a-title">How the same network revises its forecasts of concrete strength and airfoil noise as it sees more data</span>
+          <span class="prov-tag">Prespecified queries · 16 → 32 → 64 rows</span>
+        </div>
+
+        <div class="svg-card">
+          <div class="sub-ctrl-bar">
+            <span class="sub-ctrl-note">Highlight how the identical frozen network updates its 60% and 90% intervals:</span>
+            <div class="ctrl-group" role="group" aria-label="Context rows shown">
+              <button type="button" class="seg-btn tiny" data-wt-size="all" aria-pressed="true">All sizes</button>
+              <button type="button" class="seg-btn tiny" data-wt-size="16" aria-pressed="false">16 rows</button>
+              <button type="button" class="seg-btn tiny" data-wt-size="32" aria-pressed="false">32 rows</button>
+              <button type="button" class="seg-btn tiny" data-wt-size="64" aria-pressed="false">64 rows</button>
+              <button type="button" class="seg-btn tiny play-pill" id="wt-size-play">▶ Step 16 → 64</button>
+            </div>
+          </div>
+
+          <div class="two-col-charts">
+            <div>
+              <svg id="svg-wt-concrete" class="chart-svg" role="img" aria-label="Concrete compressive strength quantile intervals at 16, 32, and 64 context rows"></svg>
+            </div>
+            <div>
+              <svg id="svg-wt-airfoil" class="chart-svg" role="img" aria-label="Wind-tunnel airfoil self-noise quantile intervals at 16, 32, and 64 context rows"></svg>
+            </div>
+          </div>
+
+          <div class="wt-phys-readout" id="wt-phys-readout" aria-live="polite"></div>
+
+          <div class="fig-foot">
+            <div class="legend">
+              <span><i class="sw-dot" style="background:#fff;border:2px solid var(--written)"></i>WrittenTab median · thick 60% (20th–80th) · thin 90% (5th–95th)</span>
+              <span><i class="sw-dot" style="background:#fff;border:2px solid var(--trained)"></i>CV ensemble median · same thick 60% and thin 90% intervals</span>
+              <span><i class="sw" style="background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)"></i>Measured physical outcome</span>
+            </div>
+          </div>
+        </div>
+        <figcaption class="fig-caption">
+          Both queries were fixed by index before model scoring: UCI Concrete Compressive Strength (321.3 kg/m³ cement,
+          28 days, observed 57.22 MPa; Yeh, 1998, <a href="https://doi.org/10.24432/C5PK67">CC BY 4.0</a>) and NASA/UCI
+          Airfoil Self-Noise (NACA 0012 at 6,300 Hz, 7.3° angle of attack, 39.6 m/s, observed 110.84 dB; Brooks, Pope
+          &amp; Marcolini, 1989, <a href="https://doi.org/10.24432/C5VW2C">CC BY 4.0</a>). Neither case represents an
+          average family.
+        </figcaption>
+      </figure>
+
+      <div class="measure">
+        <p>
+          The concrete specimen measured 57.22 MPa. With sixteen context rows, both methods predicted too low. More
+          rows lifted <code>WrittenTab</code>’s 90% interval enough to cover the measurement at 32 and 64 rows, although
+          its 64-row median was still 11.40 MPa short. On the airfoil (110.84 dB), growing the context from 16 to 64
+          rows pulled its median from 120.69 dB to <strong>110.22 dB</strong> and narrowed its 90% interval from
+          28.88 dB to 13.82 dB.
+        </p>
+        <p>
+          To score the forecasts we used quantile loss, which scores the tails of a forecast as well as its center. A reading above the predicted 95th percentile, for example, draws a larger penalty than an equally distant reading below it. We compared losses within each family before averaging, so a change of physical units cannot give a family more weight. We divided WrittenTab’s loss by the comparator’s. A ratio below one favors WrittenTab, and a ratio above one favors the comparator.
+        </p><p>At 32 labeled observations, WrittenTab produced all 1,920 required forecasts across the twenty held-out source families. Its quantile loss was lower than the CV ensemble’s on <strong>14 of the twenty families</strong>, and 4.4% lower on average (mean within-family loss ratio 0.956). Its nominal 90% intervals covered 90.8% of the outcomes, though they were about 25% wider than the ensemble’s. That met our prespecified criteria for competitive performance against this primary comparator, but not the stricter criteria we had set for exceptional performance.</p>
+        <p>Against the TabPFN-v2 configuration we tested, WrittenTab’s loss was <strong>3.2% higher on average</strong> across the twenty families (mean within-family loss ratio 1.032, 95% confidence interval 0.997–1.065), and it had lower loss on six of them. We cannot rule out overlap between these public datasets and TabPFN’s development data.</p>
+        <p>WrittenTab also made good use of additional observations. Holding the prediction queries fixed and increasing the labeled rows from 16 to 64, its loss fell on <strong>every one of the twenty source families</strong>, by 22.5% on average.</p>
+        <p class="note">TabPFN-v2 comparison: Built with PriorLabs-TabPFN (checkpoint) and Built with TabPFN (software). <a href="supplement/index.html#external-comparator">External comparator configuration →</a></p>
+      </div>
+
+      <p class="measure note">The ensemble comparison’s two-sided 95% family interval was 0.900–1.001. Its one-sided 95% upper bound was 0.995, against registered limits of 1.10 for competitive and 0.95 for exceptional performance. The mean 64/16 loss ratio was 0.775 (95% interval 0.732–0.816). <a href="supplement/index.html#writtentab">Complete tier criteria</a>.</p>
+      <!-- FIGURE 2B: 20 SOURCE FAMILIES BENCHMARK, 16->64 SCALING & SCORE AUDIT -->
+      <div id="exhibit-writtentab">
+        <figure class="fig-block" id="fig2b" aria-labelledby="fig2b-title">
+          <div class="fig-head">
+            <span class="fig-num">Figure 2B</span>
+            <span class="title" id="fig2b-title">Twenty held-out source families: benchmark, scaling, and score audit</span>
+            <span class="prov-tag">20 source families · 1,920 primary forecasts</span>
+          </div>
+
+          <div class="svg-card">
+            <div class="wt-headline-strip" aria-label="WrittenTab headline outcomes">
+              <button type="button" class="wt-kpi" data-wt-jump="benchmark" aria-pressed="true">
+                <span class="kpi-kicker">32-row benchmark vs. CV ensemble</span>
+                <span class="kpi-main"><strong>0.956</strong> mean loss ratio · <strong>14 / 20</strong> families lower</span>
+                <span class="kpi-sub">90.8% empirical coverage at nominal 90% · loss-ratio upper bound 0.995</span>
+              </button>
+              <button type="button" class="wt-kpi scaling-kpi" data-wt-jump="scaling" aria-pressed="false">
+                <span class="kpi-kicker">Data scaling · 16 → 64 observations</span>
+                <span class="kpi-main"><strong>20 / 20</strong> families improved · <strong>−22.5%</strong> avg. loss</span>
+                <span class="kpi-sub">Mean 64/16 ratio 0.775 (95% CI 0.732–0.816) · view the 20 family ratios</span>
+              </button>
+            </div>
+
+            <div class="sub-ctrl-bar">
+              <div class="ctrl-group" role="group" aria-label="WrittenTab analysis view">
+                <button type="button" class="seg-btn accent tiny" data-wt-tab="benchmark" aria-pressed="true">32-row benchmark (14/20 &lt; 1)</button>
+                <button type="button" class="seg-btn accent tiny" data-wt-tab="scaling" aria-pressed="false">16 → 64 rows (20/20 · −22.5%)</button>
+                <button type="button" class="seg-btn accent tiny" data-wt-tab="audit" aria-pressed="false">Internal score audit &amp; limits</button>
+              </div>
+              <div class="ctrl-group" id="wt-picker-wrap">
+                <label class="ctrl-label" for="wt-source-select">Family:</label>
+                <select id="wt-source-select" class="domain-select"></select>
+              </div>
+            </div>
+
+            <div id="wt-pane-sources">
+              <svg id="svg-wt-sources" class="chart-svg" role="img" aria-label="Loss ratios across all 20 held-out source families"></svg>
+              <div class="wt-phys-readout" id="wt-domain-readout" aria-live="polite"></div>
+              <div class="fig-foot" id="wt-sources-legend"></div>
+            </div>
+
+            <div id="wt-pane-audit" hidden>
+              <div class="two-col-charts">
+                <svg id="svg-wt-prefs" class="chart-svg" role="img" aria-label="Heuristic candidate score shift when relabeling Layout 0 from linear signal to pure noise"></svg>
+                <svg id="svg-wt-regimes" class="chart-svg" role="img" aria-label="Paired pinball-loss reduction versus fixed development scores across four synthetic regimes"></svg>
+              </div>
+              <p class="summary-caption" style="min-height:0;"><strong>What the scores changed:</strong> On one prespecified layout, replacing linear responses with independent noise increased the weight on intercept-only models from 0.008% to 54.4%. Holding the fitted regressions fixed, replacing all 27 native scores with a fixed development blend changed at least one quantile in all 512 forecasts. Native scores reduced linear loss by 4.06% (95% interval 1.08–6.96%; registered threshold 5%) and noise loss by 7.55%. Exchanging scores between tables of the same regime also changed all 512 forecasts; the benefit of using a table's own scores was unresolved within each regime (mean native reduction across regimes −0.74%). Neither intervention isolates the contribution of the intercept-only models.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+
+      <div class="measure">
+        <h3 class="subhead">Is WrittenTab learning the relationship?</h3>
+        <p>Well-calibrated intervals do not by themselves show that a learner has learned anything about the inputs. A forecast that ignored them and simply reported the spread of the observed outcomes could be calibrated too. So we asked whether WrittenTab’s forecasts distinguished one set of inputs from another.</p>
+        <p>We scored each forecast against the outcome it was made for and against the other fifteen outcomes from the same set of queries. On average, the forecasts did much better on their own outcomes. When we shuffled the responses among the rows of the context table, preserving their distribution but breaking their association with the inputs, this advantage almost disappeared. WrittenTab was using the relationship between inputs and responses in the table to place its forecasts at new inputs. <a href="supplement/index.html#writtentab">Query-matching criteria and results</a>.</p>
+        <p>Its preferences among the candidate models also respond sensibly to the data. In one controlled example with linear responses, the network gave almost no weight (0.008%) to the intercept-only models, which ignore the inputs. Replacing those responses with independent noise, with the inputs unchanged, raised that weight to 54.4%. Changing the labels in this way shifted the network’s preferences on all sixteen feature layouts we tested. And when we replaced the network’s own candidate scores while leaving its fitted regressions untouched, at least one quantile changed in each of 512 forecasts. The scores help determine the predictions.</p>
+        <h3 class="subhead">Where it falls short</h3>
+        <p>One shortcoming bears directly on the problem this section began with: two plausible models that disagree. Each candidate turns the errors it made on the observed rows into possible outcomes at the new inputs. WrittenTab then averages those outcomes across candidates, one row at a time, before it computes its quantiles. Averaging keeps the mean but discards the spread between candidates: if two models put the next outcome in different places, their average lands between them, and their disagreement no longer widens the forecast. On the 32-row airfoil example, that step removed 46.8% of the variance among the intermediate outcomes. A learner that kept the alternatives separate could carry more of that disagreement into its forecast. <a href="supplement/index.html#writtentab">Supplement §4</a>.</p>
+        <p>On synthetic tables of independent noise, where the best forecast ignores the inputs altogether, WrittenTab did worse than simply reporting the empirical distribution of the observed responses. Its nominal 90% intervals covered only 79.2% of outcomes.</p>
+        <p>We also tried to reproduce the coefficients inside WrittenTab’s regressions. In the least regularized fit, twelve coefficients differed from an independent calculation by more than our tolerance allowed, and we stopped that study before generating new forecasts.</p>
+        <p>Replacing the candidate scores changed the forecasts. Whether tailoring the scores to each table helped was less clear. On linear tables, the network’s own scores reduced loss by 4.06% relative to a fixed blend of development scores, short of our prespecified 5% threshold. When we instead exchanged scores between tables of the same statistical type, a table’s own scores gave no clear benefit in any of the four tested regimes, and the exchanged scores had slightly lower loss on average.</p>
+      </div>
+      <p class="note measure">
+        <strong>Full diagnostics:</strong> Inspect all 20 source-family metrics, the pure-noise and perturbation tests,
+        the halted Cholesky check, and all 16 score-replacement layouts in the
+        <a href="experiments/table.html">WrittenTab experiment record →</a> and
+        <a href="supplement/index.html#writtentab">Supplement §4 →</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION III: MINESWEEPER — RECORDED GAMEPLAY & VALUING A FUTURE CLUE
+       ==================================================================== -->
+  <section class="paper" id="minesweeper" data-where="III · Clue value">
+    <div class="canvas">
+      <div class="sec-kicker-row">
+        <span class="sec-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><rect x="4" y="8" width="9" height="9" rx="1.6" fill="rgba(13,122,111,0.12)" stroke="#0d7a6f" stroke-width="1.5"/><text x="8.5" y="15.2" text-anchor="middle" font-size="8" font-weight="700" fill="#0d7a6f">?</text><path d="M15 11 L22 7.5 M15 14.5 L22 19.5" stroke="#132326" stroke-width="1.5" stroke-linecap="round"/><circle cx="23.5" cy="7" r="2.2" fill="#0d7a6f"/><circle cx="23.5" cy="20" r="2.2" fill="#c0532a"/></svg>
+        </span>
+        <p class="section-label">III · Reasoning about future observations</p>
+      </div>
+      <h2>Playing under uncertainty and valuing a clue before seeing it</h2>
+
+      <div class="measure">
+        <p>
+          Some experiments are worth running less for what they tell us directly than for how they change the next
+          experiment. With a limited budget, a run with a mediocre expected outcome can still be the right choice if
+          its result will steer the runs that follow. I wanted to know whether Astra could build a network that took
+          that kind of value into account before it knew the result. Minesweeper gave us a setting where, on small
+          boards, we could calculate exactly what such information was worth.
+        </p>
+        <p>
+          The aim is to uncover every safe square on a grid. Clicking a mine ends the game, while a safe square
+          reveals how many of its neighbors contain mines. Two moves can carry the same immediate risk and still
+          offer different chances of winning, because the clue from one might identify a safe next move while the
+          clue from the other leaves the player facing another guess.
+        </p>
+        <p>
+          We gave Astra the rules and asked it to construct a network that chose moves by their chance of winning
+          the whole game, including what future clues might reveal. How to do that inside a transformer was up to
+          Astra. Its network estimates mine probabilities and, for most moves, applies a relatively inexpensive
+          decision rule. In small enough endgames, the network can look ahead. For each clue a move might
+          reveal, it finds the best continuation and works back from those choices to the value of the move.
+        </p>
+        <p>The two recorded games below show the network choosing moves on complete boards.
+          The worked endgame that follows lets us examine a single decision closely enough to check the
+          calculation inside the network.</p>
+      </div>
+
+      <!-- MINESWEEPER 3-STEP EXPERIMENT OVERVIEW + PROMPT BUTTON -->
+      <div class="exp-overview" aria-label="Minesweeper experiment overview">
+        <div class="exp-steps">
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="7" y="4" width="28" height="28" rx="2.5" fill="#fff" stroke="#5a6d71" stroke-width="1.5"/>
+              <line x1="16" y1="4" x2="16" y2="32" stroke="#b8c1bd" stroke-width="1.1"/>
+              <line x1="25" y1="4" x2="25" y2="32" stroke="#b8c1bd" stroke-width="1.1"/>
+              <line x1="7" y1="13" x2="35" y2="13" stroke="#b8c1bd" stroke-width="1.1"/>
+              <line x1="7" y1="22" x2="35" y2="22" stroke="#b8c1bd" stroke-width="1.1"/>
+              <rect x="8" y="5" width="7" height="7" fill="rgba(13,122,111,0.22)"/>
+            </svg>
+            <div>
+              <strong>1 · Full-board posterior risks</strong>
+              <span>68,292 nonzero weights update mine probabilities and clear 83.8% of Beginner &amp; 78.1% of Intermediate games.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <circle cx="11" cy="18" r="6" fill="rgba(13,122,111,0.14)" stroke="#0d7a6f" stroke-width="1.4"/>
+              <text x="11" y="21" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0d7a6f">A1</text>
+              <path d="M19 15 L33 9 M19 21 L33 27" stroke="#132326" stroke-width="1.5"/>
+              <text x="38" y="11" text-anchor="middle" font-size="8.5" font-weight="700" fill="#0d7a6f">1</text>
+              <text x="38" y="29" text-anchor="middle" font-size="8.5" font-weight="700" fill="#c0532a">2</text>
+            </svg>
+            <div>
+              <strong>2 · Endgame clue lookahead</strong>
+              <span>With at most seven internally unresolved squares, the small-state branch can score future clues.</span>
+            </div>
+          </div>
+          <div class="exp-step">
+            <svg viewBox="0 0 44 36" aria-hidden="true">
+              <rect x="4" y="8" width="26" height="8" rx="2" fill="#0d7a6f"/>
+              <rect x="4" y="20" width="20" height="8" rx="2" fill="#c0532a"/>
+              <text x="36" y="15" text-anchor="middle" font-size="8" font-weight="700" fill="#0d7a6f">5/9</text>
+              <text x="31" y="27" text-anchor="middle" font-size="8" font-weight="700" fill="#c0532a">4/9</text>
+            </svg>
+            <div>
+              <strong>3 · Contingent value &amp; limit</strong>
+              <span>With A1 forced, waiting for its clue gives a 5/9 chance of winning. Committing early gives 4/9. No first-click advantage on 35 endgames.</span>
+            </div>
+          </div>
+        </div>
+        <div class="exp-overview-foot">
+          <span>Constructed with zero gradient updates · complete-game trajectories and 308 endgame moves archived.</span>
+          <button type="button" class="prompt-btn paper-btn" data-open-prompt="mines">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3L2 8l3 5M11 3l3 5-3 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Read the original Minesweeper assignment &amp; AI weight code
+          </button>
+        </div>
+      </div>
+
+      <!-- FIGURE 3A: RECORDED NEURAL GAMEPLAY REPLAY -->
+      <figure class="fig-block" id="fig3a" aria-labelledby="fig3a-title">
+        <div class="fig-head">
+          <span class="fig-num">Figure 3A</span>
+          <span class="title" id="fig3a-title">Two selected wins, replayed from recorded moves and risk estimates</span>
+          <span class="prov-tag recorded-tag">Recorded moves · archived neural outputs</span>
+        </div>
+
+        <div class="svg-card">
+          <p class="ms-single-hint">Each replay starts after the supplied safe opening click in the center. The risk overlay shows the network's estimated probability of a mine in each covered square. The highlighted square is its next move. Early on, many squares can have the same estimated risk; the network uses its own decision rule to choose among them. Step forward to see how the estimates change as new clues appear. These two recorded wins illustrate play; the win rates below include the losses and timeouts. Move counts and charged time cover the network’s decisions.</p>
+          <div class="sub-ctrl-bar">
+            <div class="ctrl-group" role="group" aria-label="Recorded game difficulty">
+              <span class="ctrl-label">Board:</span>
+              <button type="button" class="seg-btn tiny accent" data-ms-game="beginner" aria-pressed="true">Beginner · 9 × 9 (11 moves)</button>
+              <button type="button" class="seg-btn tiny accent" data-ms-game="intermediate" aria-pressed="false">Intermediate · 16 × 16 (59 moves)</button>
+            </div>
+            <div class="ctrl-group" role="group" aria-label="Gameplay replay controls">
+              <button type="button" class="seg-btn tiny play-pill" id="ms-play-btn">▶ Play</button>
+              <button type="button" class="seg-btn tiny" id="ms-prev-btn">◀ Back</button>
+              <button type="button" class="seg-btn tiny" id="ms-next-btn">Step ▶</button>
+              <button type="button" class="seg-btn tiny" id="ms-reset-btn">↻ Reset</button>
+              <button type="button" class="seg-btn tiny" id="ms-risk-toggle" aria-pressed="true">Mine risks: On</button>
+            </div>
+          </div>
+
+          <div class="ms-replay-grid">
+            <div class="ms-replay-board-wrap">
+              <div id="ms-replay-board" class="ms-replay-board" role="group" tabindex="0" aria-label="Recorded board. Use arrow keys to inspect cell coordinates and recorded risks."></div>
+              <div class="ms-replay-legend">
+                <span><i class="ms-sw safe"></i>Estimated risk ≤ 0.2%</span>
+                <span><i class="ms-sw mid"></i>Intermediate risk (darker means higher risk)</span>
+                <span><i class="ms-sw high"></i>Estimated risk ≥ 98%</span>
+                <span><i class="ms-sw target"></i>Selected move</span>
+              </div>
+            </div>
+
+            <div class="ms-replay-side">
+              <div class="ms-turn-card" aria-live="polite">
+                <div class="ms-turn-top">
+                  <strong id="ms-turn-label">Move 1 of 11</strong>
+                  <span class="ms-mode-note">Recorded trajectory (not live inference)</span>
+                </div>
+                <div class="ms-progress"><div class="ms-progress-bar" id="ms-progress-bar"></div></div>
+                <p class="ms-turn-detail" id="ms-turn-detail"></p>
+                <p class="ms-hover-readout" id="ms-hover-readout">Hover or tap any covered square to inspect its recorded neural mine probability.</p>
+              </div>
+
+              <div class="ms-outcomes-card">
+                <h4>Complete-game results</h4>
+                <ul>
+                  <li><strong>Beginner (9 × 9, 10 mines):</strong> Won <strong>83.8%</strong> (429 / 512), compared with exact-risk greedy (84.4%) and information-aware (85.4%) baselines.</li>
+                  <li><strong>Intermediate (16 × 16, 40 mines):</strong> Won <strong>78.1%</strong> (100 / 128), beating pure clue deduction (56.3%) by <strong>+21.9 points</strong>, with no established win-rate edge over exact-risk greedy play.</li>
+                  <li><strong>Expert (16 × 30, 99 mines, 270s clock):</strong> <strong>0 / 32 timed wins</strong> at a median 1.87 s/move (13 mine losses and 19 timeouts). With up to 900 additional charged seconds per interrupted game, the network won <strong>15 of 19</strong> continuations. On Field 31 the counter ran out of room and the fallback reported 10⁻¹⁰ for a square with 4.43% exact risk.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      
+
+      <div class="measure">
+        <h3 class="subhead">Beyond safe clicks: valuing a clue before you see it</h3>
+        <p>
+          Suppose we have already decided which square to reveal next. Should we also decide now which square to click afterward, or wait to see the number?</p>
+        <p>Figure 3B shows a small board on which we can work out the answer exactly. Five arrangements of mines fit the visible clues, with different probabilities under a prior we deliberately weighted. We force the first click to be A1. If it reveals a 1, A2 is the best next move. If it reveals a 2, A2 is a mine and we need a different move.</p>
+        <p>Including the risk of losing on the first click, the best strategy that waits for the clue wins with probability <strong>5/9</strong>. Committing to a second square in advance can do no better than <strong>4/9</strong>. The extra 1/9 comes from being able to choose the second square after seeing the clue. Evaluating today’s decision by working backward from the best possible future decisions is the basis of dynamic programming.</p>
+        <p>We can follow the calculation inside the network when A1 reveals a 1. Three minefields remain possible. B1 is a mine in one of them and safe in the other two, so counting minefields would put B1’s chance of winning at two in three. But the losing minefield is twice as probable as either winning one, and the network’s attention divides accordingly: about half its weight on the losing field and a quarter on each winning field, matching their probabilities given the clue. Its value for B1 comes out at one half. The network compares the possible continuations in this way within each clue branch and carries their values back to its evaluation of A1.</p>
+        <p>The network’s calculated win probability for A1 is 0.55555557, against an exact 5/9. Across 308 legal moves on 35 small endgame boards where its planning computation was active, its calculated win probabilities agreed with exact dynamic programming to within 1.76 × 10⁻⁸.</p>
+        <p>Did that calculation help the network choose better moves? We have not been able to show that it did. We forced the first click here to isolate the value of waiting for the clue. Given a free first click, the network chose A2; with its search bypassed, it chose A4. Either move wins with probability 8/9 under optimal continuation. On all 35 endgames where we tested the search, simpler rules also selected optimal first moves.</p>
+        <p>Six other boards were selected specifically because a riskier first move gave a better chance of winning. Each had too many unresolved squares for the search to run, and using its cheaper rule, the network missed the optimal move on all six. We could trace the value of waiting for a clue inside the network. We still have no evidence that the search improved the first move.</p>
+      </div>
+
+      <!-- FIGURE 3B: SINGLE-BOARD FORCED-A1 DECISION + EXPANDABLE FIVE-WORLD EXPLANATION -->
+      <div id="exhibit-minesweeper">
+        <figure class="fig-block" id="fig3b" aria-labelledby="fig3b-title">
+          <div class="fig-head">
+            <span class="fig-num">Figure 3B</span>
+            <span class="title" id="fig3b-title">Position 848 (forced first click A1): decide now, or read A1’s clue first?</span>
+            <span class="prov-tag">Activation trace · max error 1.76 × 10⁻⁸</span>
+          </div>
+
+          <div class="svg-card">
+            <div class="ms-single-stage">
+              <div class="ms-single-board-pane">
+                <div class="ms-single-title">Position 848 · 4 mines · weighted diagnostic</div>
+                <div id="ms-single-board" class="ms-single-board" role="group" aria-label="Position 848 4 by 4 board with forced click A1 and clickable candidate second moves"></div>
+                <p class="ms-single-hint"><code>B3</code> &amp; <code>C4</code> are proved mines (×). A supplied prior deliberately gives extra weight to some fields. A1 is mined with probability 4/9. Select a second square to compare policies.</p>
+              </div>
+
+              <div class="ms-decision-pane">
+                <div class="ms-decision-head">
+                  <span class="sub-ctrl-note"><strong>How to choose the second move after a forced first click on <code>A1</code></strong></span>
+                  <div class="ctrl-group" id="ms-policy-btns" role="group" aria-label="Second-move policy after forced click A1"></div>
+                </div>
+
+                <div class="ms-branch-explain" id="ms-branch-explain" aria-live="polite"></div>
+
+                <div class="ms-bars" id="ms-bars"></div>
+                <p class="ms-single-hint">Both probabilities include the risk of the forced first click A1, which is a mine with probability 4/9. Conditional on surviving A1, the best clue-dependent move wins with probability 1 and the best advance commitment wins with probability 4/5. The commitment comparison is reconstructed from recorded branch values and exact clue probabilities, with optimal play allowed after the second move. When the first click is unrestricted, the network chooses A2 and bypassing search chooses A4; each has an eventual-win probability of 8/9.</p>
+              </div>
+            </div>
+
+            <p class="summary-caption" style="min-height:0;">
+              <strong>Different rules chose equally good first moves.</strong> Across all 35 eligible endgames, exact search, the network's coarse heuristic and the minimum-risk rule selected equally good first moves (zero first-click regret on all 35 boards). Bypassing search changed the selected square on eleven boards without reducing the chance of winning. On Position 1147 every policy clicks C1, yet the network's estimated probability of eventually winning (0.8181818174 ≈ 9/11) differs from the probability of surviving that click (1) and the win probability of a safest-only continuation (17/22). Tested compute budget B = 2.</p>
+
+            <details class="supporting-dots" id="ms-worlds-drawer">
+              <summary>Why is the clue worth 1/9? See all five possible minefields and how the network weighs them.</summary>
+              <div class="supporting-body">
+                <p class="ms-drawer-intro">
+                  The public clues leave five compatible arrangements of the remaining two mines (probabilities given the visible board: 4/9, 2/9,
+                  1/9, 1/9, 1/9). Watch how your selected policy above plays out in each possible minefield:
+                </p>
+                <div class="ms-worlds" id="ms-worlds" aria-live="polite"></div>
+
+                <div class="ms-mechanisms">
+                  <div class="ms-mech-card">
+                    <h4>Inside “A1 shows 1”: posterior-weighted attention on <code>B1</code></h4>
+                    <p>
+                      Three possible minefields produce <code>A1 = 1</code>: Minefield 2 (mine at <code>B1</code>, probability 2/9) and minefields
+                      3–4 (safe at <code>B1</code>, probability 1/9 each). Conditional on seeing <code>1</code>, their
+                      posterior weights are <strong>½, ¼, ¼</strong> (measured attention:
+                      <code>0.500, 0.250, 0.250</code>), giving <code>½ · 0 + ¼ · 1 + ¼ · 1 = 0.5</code>. The network records <strong>0.5000000076</strong>. Counting the minefields equally would give 2/3.
+                    </p>
+                  </div>
+                  <div class="ms-mech-card">
+                    <h4>Measured neural continuation values across both clues</h4>
+                    <div class="data-table-wrap" tabindex="0">
+                      <table class="data-table" id="ms-branch-table"></table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+        </figure>
+      </div>
+
+      <p class="note measure">
+        <strong>Full gameplay &amp; endgame audits:</strong> See the
+        <a href="experiments/mines.html">Minesweeper experiment record →</a> and
+        <a href="supplement/index.html#minesweeper">Supplement §5 →</a> for complete-game results, Expert Field 31’s
+        counter-capacity failure, and the coarse heuristic’s causal activation swap on &gt;7-cell boards.
+      </p>
+    </div>
+  </section>
+
+  <!-- ====================================================================
+       SECTION IV: SCIENTIFIC PERSPECTIVE, RECORDS & REFERENCES
+       ==================================================================== -->
+  <section class="paper" id="outlook" data-where="IV · Perspective">
+    <div class="canvas">
+      <div class="sec-kicker-row">
+        <span class="sec-icon" aria-hidden="true">
+          <svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="9.5" fill="none" stroke="#0d7a6f" stroke-width="1.5"/><path d="M14 7.5 L16.6 14 L14 20.5 L11.4 14 Z" fill="#0d7a6f"/></svg>
+        </span>
+        <p class="section-label">IV · Scientific perspective</p>
+      </div>
+      <h2>What should we ask AI to build?</h2>
+      <div class="measure">
+        <p>
+          I did not expect these experiments to work as well as they did. I have worked extensively with GPs, so I knew how to calculate the forecast in the opening demonstration.
+          What surprised me was the way Astra found to calculate it inside a transformer. Its first network already
+          worked, but when a demanding single-precision test showed a covariance matrix drifting out of symmetry, Astra
+          traced the problem to the representation rather than the arithmetic and rebuilt the network around
+          projections in which every variance is a sum of squares. That episode made me reconsider the kinds of
+          computational problems we could already give these systems.</p>
+        <h3 class="subhead">When should we train a learner?</h3>
+        <p>
+          In prior-fitted training, we put our assumptions into a generator of synthetic datasets, and training then
+          teaches a network, through examples, what those assumptions imply for a new observation. When we can already
+          describe the science mathematically, a second route is worth trying: give those assumptions to a pretrained
+          AI and ask it to work out the update that a smaller network should perform. Section I gave us a way to tell
+          the two routes apart. The written learner gave a single decisive reading the weight the assumptions demanded,
+          while the trained networks, even after ten million training tables per run, gave it about a quarter as much.
+          Yet their broader forecasts had lower average log loss across the five departures from the assumptions that
+          we tested. Which behavior I would want depends on how much confidence I have in the assumptions.
+        </p>
+        <p>
+          With WrittenTab, we gave Astra a prediction task and some development tables. Astra was largely free to
+          choose which relationships to consider and how to weigh them on a new table. One reason we rely on general-purpose learning algorithms in science is simply that developing a new
+          algorithm for every problem we meet would take more time than most problems can justify. A method I would
+          hesitate to spend months implementing might be worth specifying and testing this week. We did not measure that saving, and a written network is not
+          necessarily the best way to run a method once we have it. For the GP in the opening
+          demonstration, the conventional calculation on our CPU took a median of 0.027 milliseconds for eight queries
+          given sixteen observations. The dense written network took 19.66 milliseconds.</p>
+        <p>
+          If designing a method does become that cheap, the choice of algorithm could start with the experiment.
+          We would describe what a model should learn, what physical or chemical
+          knowledge should constrain that learning, and what new evidence ought to change its predictions or its next
+          recommendation. Those requirements would also tell us how to test the method an AI proposes. What interests
+          me most is the case where measurements are scarce, expensive or hard to interpret. There, how a learner
+          responds to a single result is much of what it does, as the decisive reading in Section I showed.</p>
+        <h3 class="subhead">Design for the decision</h3>
+        <p>
+          An independent materials science preprint by Alvi and Arróyave shows why the decision belongs in that
+          description [<a href="#ref-15">7</a>]. Language models wrote small property predictors from task
+          descriptions and named inputs, without receiving labeled examples of the target task. Used as the starting
+          prediction for a GP, written predictors improved several retrospective searches when
+          measurements were scarce. Two written predictors ranked the multi-principal-element alloys reasonably well by
+          yield strength overall, yet identified only 31% and 17% of the truly strongest tenth among their own
+          top-ranked tenth. With either predictor, the optimization performed worse than a conventional GP
+          in 14 of 20 runs, although the degradation was not statistically significant after correcting for multiple
+          comparisons.</p>
+        <p>A researcher choosing the next alloy needs to know which candidates belong at the top of the ranking.</p>
+        <p>
+          Suppose two proposed mechanisms explain a catalyst’s yield equally well at the temperatures we have tested.
+          One predicts a gain on heating; the other predicts deactivation. With two runs left, the most valuable first
+          run might have a mediocre expected yield, its value coming from how it steers the last run toward the right
+          temperature. I would ask an AI to design a learner that keeps both mechanisms plausible, accounts for assay
+          noise, and shows which possible first results would actually change its second choice. That is a concrete
+          test for a two-step Bayesian optimization policy. If every plausible first result leads to the same final
+          temperature, distinguishing the mechanisms buys us little for this particular decision.
+        </p>
+        <p>
+          The Minesweeper construction is why I take that request seriously. The AI found a way to group possible
+          minefields by a clue the network had yet to see, choose a continuation within each group, and carry those
+          values back to the first click. I would find that difficult to implement with transformer operations. On the
+          worked board we could check the calculation inside the network. On all 35 tested endgames, though, a simple
+          risk rule chose an equally good first click. For a laboratory policy I would want both tests: does it value
+          the possible outcomes correctly, and does acting on that information improve what we obtain with the runs we
+          can afford?
+        </p>
+        <p>
+          Nor do we have to choose once and for all between training, construction and editing. Hoo and colleagues
+          programmed a tabular classifier from zero weights, repaired a regression failure in a pretrained network, and
+          separately steered predictions by editing its cached context while leaving the weights fixed
+          [<a href="#ref-3">8</a>]. In <em>WeightLoop</em>, Li and colleagues used AI-written editors to turn
+          measurements into corrections to selected parameters of existing predictors, and accepted changes persisted
+          in the saved models [<a href="#ref-4">9</a>]. For the catalyst, I might start with a molecular representation
+          learned across many systems and add a constructed update that uses one assay to change the odds of
+          deactivation for this batch. That update affects only the batch in front of it. A lasting edit to the weights
+          changes the forecast for every batch, and before making one I would want evidence from other catalysts.
+        </p>
+        <p>
+          In our <a href="supplement/index.html#ring-and-edits">thermodynamic study</a>, we could check a weight edit against measurements of a second property. For methanol
+          and <em>n</em>-hexane, editing the weights after three cloud point measurements improved predictions of the
+          coexisting liquid compositions. Independent calorimetry showed that the same edits made the predictions of the heat of mixing much worse. Near equimolar composition at 318.15 K, the revised models predicted 5.31 kJ/mol
+          where 0.772 kJ/mol had been measured. An unconstrained fit to the same cloud points failed in the same way, so
+          the problem was not peculiar to the AI-written edits. The models matched the evidence they were given and
+          became worse at a property nobody had asked them to fit.
+        </p>
+        <h3 class="subhead">The next bottleneck may be evidence</h3>
+        <p>
+          If designing a learning procedure becomes cheap, the scarce resource is the evidence that tells us which
+          procedure to believe. One experiment scientists can try today is to give several independent AI sessions the
+          same brief: the physical constraints, what the instrument measures and the decision at stake, with the
+          learning rule left open. Before revealing any test outcomes, ask each AI to identify a measurement that would
+          change its recommendation and one that should not. Compare their learners with your usual method on held-out
+          systems. Where their recommendations diverge, a colleague who knows the assay can often tell whether a
+          proposed measurement would distinguish the mechanisms or merely expose a weakness in the instrument.
+        </p>
+        <p>
+          This is one reason my group is moving toward self-driving laboratories. A lab that can reproduce a condition,
+          run a control and measure a second property gives us a way to put competing learning procedures to a physical
+          test. For the catalyst, we could record the two policies’ recommendations before the measurements, give each
+          the same experimental budget, and check both the yield obtained and a separate indicator of deactivation. A
+          yield prediction can be right for the wrong mechanistic reason, much as the edited thermodynamic models
+          matched the phase compositions while missing the heat of mixing. A reliable second measurement can tell us
+          whether to carry that explanation into the next study.
+        </p>
+        <p>
+          When I began this project, I thought I was investigating whether an AI could write a neural network that learns. I have come away wondering how many interesting scientific methods we have never developed simply because designing and implementing them would have taken too much effort.</p>
+        <p>If you have one of those ideas, I think it is worth revisiting. Start with the experiment that would convince you it works.</p>
+      </div>
+
+      <!-- COMPANION STUDIES & FULL RECORD DIRECTORY -->
+      <div class="records-panel" id="exhibit-oscillator" aria-label="Experiment records and technical supplement">
+        <div class="records-head">
+          <div>
+            <span class="section-label">Experiment records</span>
+            <h3>Explore all eight experiment records, interactive exhibits &amp; the technical supplement</h3>
+          </div>
+          <a class="prompt-btn paper-btn" href="supplement/index.html">Open Technical Supplement →</a>
+        </div>
+        <div class="records-grid">
+          <a class="rec-card" href="experiments/gp.html">
+            <strong>GP-PFN · 5,081 weights</strong>
+            <span>Sequential orthogonal conditioning, 2.18&nbsp;×&nbsp;10<sup>−29</sup> nats KL, and 11σ variance invariance.</span>
+          </a>
+          <a class="rec-card" href="experiments/oscillator.html">
+            <strong>Ambiguous Oscillator · 960 nodes</strong>
+            <span>Two possible frequencies, how a new reading changes their odds, and a numerical limit in the predictive tails.</span>
+          </a>
+          <a class="rec-card" href="experiments/written.html">
+            <strong>Written Learner · 1,560 hypotheses</strong>
+            <span>Parallel workspace updating (7.51 × 10⁻⁹ TV) on six diagnostic families (12/12 each), plus a shape test on the same twelve feature cases.</span>
+          </a>
+          <a class="rec-card" href="experiments/trained.html">
+            <strong>Trained PFNs · 1k to 10M tables</strong>
+            <span>Up to 10M tables per training seed, 12-case shifts, and 5-shift misspecification.</span>
+          </a>
+          <a class="rec-card" href="experiments/table.html">
+            <strong>WrittenTab · 27 candidate models</strong>
+            <span>Unfamiliar tables, learning from more observations, and how the network weighs candidate models.</span>
+          </a>
+          <a class="rec-card" href="experiments/mines.html">
+            <strong>Minesweeper · 68,292 weights</strong>
+            <span>Complete games and a 308-move test of how the network values future clues.</span>
+          </a>
+          <a class="rec-card" href="experiments/ring.html">
+            <strong>Ring Transport · 3 independent writers</strong>
+            <span>Verbal physical priors beating population GP on single flow (+0.075 nats) and losing on superposed flow.</span>
+          </a>
+          <a class="rec-card" href="experiments/edits.html">
+            <strong>Thermodynamic Weight Edits</strong>
+            <span>Persistent weight edits after 3 cloud points and an independent calorimetry check (IUPAC &amp; Savini et al.).</span>
+          </a>
+        </div>
+        <div class="records-foot">
+          <span><strong>Standalone interactive exhibits:</strong> <a href="exhibits/gp-explorer.html">GP-PFN Explorer</a> · <a href="exhibits/oscillator-explorer.html">Ambiguous Oscillator Explorer</a> · <a href="experiments/index.html">All assignments &amp; SHA-256 inventory</a> · <a href="citation.bib">BibTeX citation</a></span>
+        </div>
+      </div>
+
+      <div class="contrib-box measure">
+        <strong>Author’s note.</strong> Reading <a href="#ref-1"><em>Sparks of Weight-Space Programming</em></a>
+        made me wonder whether an AI could design a network that learns from measurements. I conceived the project, refined the scientific questions with Astra, launched the authoring and
+        evaluation sessions, and directed the experiments and their interpretation. I take responsibility for the
+        final scientific interpretation and the published content. I gratefully acknowledge the research programs
+        that provided AI access. <a href="supplement/index.html#credits-and-provenance">Full contribution and access statement</a>.
+      </div>
+
+      <!-- REFERENCES -->
+      <div class="refs-wrap" id="references">
+        <h3 class="refs-title">References</h3>
+        <ol class="refs-list">
+          <li id="ref-16">Carl Edward Rasmussen and Christopher K. I. Williams. <em>Gaussian Processes for Machine Learning.</em> MIT Press, 2006. <a href="https://gaussianprocess.org/gpml/chapters/RW2.pdf">Chapter 2, Regression (PDF)</a>.</li>
+          <li id="ref-17">Jochen Görtler, Rebecca Kehlbeck, and Oliver Deussen. <a href="https://distill.pub/2019/visual-exploration-gaussian-processes/"><em>A Visual Exploration of Gaussian Processes.</em></a> Distill, 2019.</li>
+          <li id="ref-1">Rikiya Takehi, Jayden Teoh, Alex Zhang, and Omar Khattab. <em>Sparks of Weight-Space Programming: LLMs Can Natively Read &amp; Write Neural Network Weights.</em> Research article, November 2026. <a href="https://rikiyat.github.io/blog/weight-space-programming/">rikiyat.github.io/blog/weight-space-programming</a></li>
+          <li id="ref-2">Abdelrahman Elsayed, Ahmed Heakl, Abdelrahman Shaker, Fahad Khan, Salman Khan, and Claude Opus 5.5. <em>Looped Weight-Space Programming: LLM-Written Transformers for Long Algorithmic Reasoning.</em> Research article, November 2026. <a href="https://mbzuai-oryx.github.io/LoopedWSP/">mbzuai-oryx.github.io/LoopedWSP</a></li>
+          <li id="ref-7">Noah Hollmann, Samuel Müller, Lennart Purucker, Arjun Krishnakumar, Max Körfer, Shi Bin Hoo, Robin Tibor Schirrmeister, and Frank Hutter. <em>Accurate predictions on small data with a tabular foundation model.</em> <em>Nature</em> 637, 319–326, January 2025. <a href="https://doi.org/10.1038/s41586-024-08328-6">doi:10.1038/s41586-024-08328-6</a></li>
+          <li id="ref-6">Samuel Müller, Noah Hollmann, Sebastian Pineda Arango, Josif Grabocka, and Frank Hutter. <em>Transformers Can Do Bayesian Inference.</em> ICLR 2022 (arXiv:2112.10510). <a href="https://arxiv.org/abs/2112.10510">arxiv.org/abs/2112.10510</a></li>
+          <li id="ref-15">Sk Md Ahnaf Akif Alvi and Raymundo Arróyave. <em>Weight-Space Programming for Materials Science.</em> Preprint, November 2026. <a href="https://arxiv.org/abs/2611.22013v1">arXiv:2611.22013v1</a></li>
+          <li id="ref-3">Shi Bin Hoo et al. <em>Weights &amp; Caches: LLMs Can Program Tabular Foundation Models.</em> arXiv:2611.20174v1, November 2026. <a href="https://arxiv.org/abs/2611.20174v1">arxiv.org/abs/2611.20174v1</a></li>
+          <li id="ref-4">M. Li et al. <em>WeightLoop: Weight-Space Programming with Experimental Feedback.</em> arXiv:2611.07319v2, November 2026. <a href="https://arxiv.org/abs/2611.07319v2">arxiv.org/abs/2611.07319v2</a></li>
+        </ol>
+        <h3 class="refs-title">Related reading</h3>
+        <ul class="refs-list">
+          <li id="ref-5">Zenkner et al. <em>Neural Engineering with Weight-Space Programming: Efficient Tabular Predictors Built by LLMs.</em> arXiv:2612.01168v1, December 2026. <a href="https://arxiv.org/abs/2612.01168v1">arxiv.org/abs/2612.01168v1</a></li>
+          <li id="ref-8">Shivam Garg, Dimitris Tsipras, Percy Liang, and Gregory Valiant. <em>What Can Transformers Learn In-Context? A Case Study of Simple Function Classes.</em> NeurIPS 2022 (arXiv:2208.01066). <a href="https://arxiv.org/abs/2208.01066">arxiv.org/abs/2208.01066</a></li>
+          <li id="ref-9">Ekin Akyürek, Dale Schuurmans, Jacob Andreas, Tengyu Ma, and Denny Zhou. <em>What learning algorithm is in-context learning? Investigations with linear models.</em> ICLR 2023 (arXiv:2211.15661). <a href="https://arxiv.org/abs/2211.15661">arxiv.org/abs/2211.15661</a> · Johannes von Oswald et al. <em>Transformers Learn In-Context by Gradient Descent.</em> ICML 2023 (arXiv:2212.07677). <a href="https://arxiv.org/abs/2212.07677">arxiv.org/abs/2212.07677</a></li>
+          <li id="ref-10">Yu Bai, Fan Chen, Huan Wang, Caiming Xiong, and Song Mei. <em>Transformers as Statisticians: Provable In-Context Learning with In-Context Algorithm Selection.</em> NeurIPS 2023 (arXiv:2306.04637). <a href="https://arxiv.org/abs/2306.04637">arxiv.org/abs/2306.04637</a></li>
+          <li id="ref-11">Allan Raventós, Mansheej Paul, Feng Chen, and Surya Ganguli. <em>Pretraining task diversity and the emergence of non-Bayesian in-context learning for regression.</em> NeurIPS 2023 (arXiv:2306.15063). <a href="https://arxiv.org/abs/2306.15063">arxiv.org/abs/2306.15063</a> · Madhur Panwar, Kabir Ahuja, and Navin Goyal. <em>In-Context Learning through the Bayesian Prism.</em> ICLR 2024 (arXiv:2306.04891). <a href="https://arxiv.org/abs/2306.04891">arxiv.org/abs/2306.04891</a></li>
+          <li id="ref-12">Fabian Falck, Ziyu Wang, and Chris Holmes. <em>Is In-Context Learning in Large Language Models Bayesian? A Martingale Perspective.</em> ICML 2024 (arXiv:2406.00793). <a href="https://arxiv.org/abs/2406.00793">arxiv.org/abs/2406.00793</a></li>
+          <li id="ref-13">Marta Garnelo et al. <em>Conditional Neural Processes.</em> ICML 2018. <a href="https://proceedings.mlr.press/v80/garnelo18a.html">PMLR 80:1704–1713</a> · Petar Veličković and Charles Blundell. <em>Neural Algorithmic Reasoning.</em> <em>Patterns</em> 2(7), 2021 (arXiv:2105.02761). · David Lindner et al. <em>Tracr: Compiled Transformers as a Laboratory for Interpretability.</em> NeurIPS 2023 (arXiv:2301.05062).</li>
+          <li id="ref-14">Aviv Tamar, Yi Wu, Garrett Thomas, Sergey Levine, and Pieter Abbeel. <em>Value Iteration Networks.</em> NeurIPS 2016. · Péter Karkus, David Hsu, and Wee Sun Lee. <em>QMDP-Net: Deep Learning for Planning under Partial Observability.</em> NeurIPS 2017 (arXiv:1703.06692). <a href="https://arxiv.org/abs/1703.06692">arxiv.org/abs/1703.06692</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ======================================================================
+     VERBATIM PROMPT & CONSTRUCTOR INSPECTOR MODAL
+     ====================================================================== -->
+<dialog class="prompt-modal" id="prompt-modal" aria-labelledby="pm-title">
+  <div class="pm-inner">
+    <div class="pm-head">
+      <div>
+        <span class="pm-kicker" id="pm-kicker">Original experiment materials</span>
+        <h3 id="pm-title">Exact prompt given to the AI</h3>
+      </div>
+      <button type="button" class="pm-close" id="pm-close" aria-label="Close prompt viewer">✕ Close</button>
+    </div>
+    <div class="pm-summary" id="pm-summary"></div>
+    <div class="pm-tabs" id="pm-tabs" role="tablist" aria-label="Source documents"></div>
+    <div class="pm-meta"><span id="pm-meta"></span> · <a id="pm-download" download>Download this file</a></div>
+    <pre class="pm-code" id="pm-code" tabindex="0"></pre>
+  </div>
+</dialog>
+
+<footer>
+  <div class="canvas">
+    <div>
+      <h4>Probabilistic Weight-Space Programming</h4>
+      Scientific evidence archived at <code>fb069f4a2ba4</code>. <a href="NOTICE.html">Licenses and attribution</a>. <strong>Live</strong> runs the GP weights in your browser.
+      <strong>Recorded gameplay</strong>, <strong>Aggregate</strong>, <strong>Prespecified</strong>, and
+      <strong>Activation trace</strong> panels display verified archived evaluations.
+    </div>
+    <div>
+      <h4>Experiment records &amp; supplement</h4>
+      <a href="experiments/index.html">All 8 Experiment Records</a> ·
+      <a href="supplement/index.html">Technical Supplement</a> ·
+      <a href="citation.bib">Citation (BibTeX)</a><br>
+      <a href="experiments/gp.html">GP-PFN</a> ·
+      <a href="experiments/oscillator.html">Oscillator</a> ·
+      <a href="experiments/written.html">Written Learner</a> ·
+      <a href="experiments/trained.html">Trained PFNs</a> ·
+      <a href="experiments/table.html">WrittenTab</a> ·
+      <a href="experiments/mines.html">Minesweeper</a>
+    </div>
+  </div>
+</footer>
+
+<script src="data/gp.js"></script>
+<script src="data/pfn.js"></script>
+<script src="data/studies.js"></script>
+<script src="data/prompts.js"></script>
+<script src="opening.js"></script>
+<script src="discovery.js"></script>
+<script src="sections.js"></script>
+<script>
+if (window.PFN && window.GP && window.STUDIES && window.PROMPTS && document.querySelector("#svg-dist path") && document.querySelector("#ms-bars strong")) {
+  document.getElementById("chart-fallback").hidden = true;
+}
+</script>
+</body>
+</html>

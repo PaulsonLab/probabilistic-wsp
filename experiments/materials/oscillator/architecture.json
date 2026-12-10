@@ -1,0 +1,39 @@
+{
+  "version":2, "width":720, "workspace":960, "positions":"absolute",
+  "readouts":["mass","mass"],
+  "stages":[
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":98,"activation":"relu","gated":true,"norm":"none"},
+      {"heads":[[1,99]],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":33,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":162,"activation":"sin","gated":true,"norm":"none"},
+      {"heads":[],"ff":98,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":128,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":130,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":640,"activation":"relu","gated":false,"norm":"none"}]},
+    {"repeat":[2,0,0,0],"layers":[
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":3,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":66,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":34,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":224,"activation":"relu","gated":false,"norm":"none"}]},
+    {"repeat":[2,0,0,0],"layers":[
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":2,"activation":"identity","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[],"ff":1,"activation":"identity","gated":true,"norm":"none"},
+      {"heads":[],"ff":162,"activation":"relu","gated":false,"norm":"none"},
+      {"heads":[],"ff":2268,"activation":"sin","gated":false,"norm":"none"},
+      {"heads":[],"ff":142,"activation":"relu","gated":true,"norm":"none"}]},
+    {"repeat":[1,0,0,0],"layers":[
+      {"heads":[[1,142]],"ff":0,"activation":"identity","gated":false,"norm":"none"}]}
+  ]
+}

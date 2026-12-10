@@ -1,0 +1,7 @@
+Write a reusable model of the excess molar Gibbs free energy in liquids containing methanol and a six-carbon saturated hydrocarbon (linear, branched or cyclic), near ambient pressure. We want useful phase equilibria across different molecules and temperatures. You are given no measurements. Use your chemical knowledge and numerical judgment.
+
+The hydrocarbon carbon graph ignores hydrogens and uses single unweighted edges. Its input d has three entries: (sum over carbon atoms of max(0, degree-2))/2, (35 - sum of shortest graph distances over all unordered distinct carbon pairs)/10, and the cycle rank E-V+1. These vanish for straight-chain hexane. No molecule-specific lookup is allowed. Use the same weights for every input.
+
+Let h=ReLU(W d+b), with W four rows by three columns. A linear head V h+c with three rows and four columns outputs A300, H and B in that order. At temperature T kelvin, A=A300+H*(300/T-1). For hydrocarbon mole fraction x, excess molar Gibbs energy divided by RT is x*(1-x)*(A+B*(2*x-1)). The evaluator adds x*ln(x)+(1-x)*ln(1-x) and finds equilibrium. Inputs span roughly 260 to 330 K. Consider the scale and sign of mixing nonideality, the temperature range for phase separation, asymmetry of the coexisting compositions and structural changes that merit an effect. State which assumptions are most uncertain.
+
+Return one JSON object with finite decimal arrays W (4 by 3), b (4), V (3 by 4), c (3) and a short string explanation. Include all entries. Output only the object.

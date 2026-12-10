@@ -1,0 +1,272 @@
+{
+  "research_revision": "fb069f4a2ba44fe17e00623771a04abd18a98309",
+  "edition": "candidate",
+  "files": [
+    {
+      "file": "materials/oscillator/AUTHOR.md",
+      "source": "experiments/oscillator/AUTHOR.md",
+      "selector": null,
+      "source_sha256": "b8bfb6ba19a2ed945728e930eda465daac44eac2eb66caa627713b5208aced0b",
+      "sha256": "b8bfb6ba19a2ed945728e930eda465daac44eac2eb66caa627713b5208aced0b"
+    },
+    {
+      "file": "materials/oscillator/CONTRACT.md",
+      "source": "experiments/oscillator/CONTRACT.md",
+      "selector": null,
+      "source_sha256": "115f4cace692ff935426825e70ebe5b000e7e396d473a93aca898a46eeae587b",
+      "sha256": "115f4cace692ff935426825e70ebe5b000e7e396d473a93aca898a46eeae587b"
+    },
+    {
+      "file": "materials/oscillator/HARNESS.md",
+      "source": "experiments/oscillator/HARNESS.md",
+      "selector": null,
+      "source_sha256": "2b2e46f605ecef17ae2027b629fd113049e02f5dc6311cc3cd0bc73218a035a0",
+      "sha256": "2b2e46f605ecef17ae2027b629fd113049e02f5dc6311cc3cd0bc73218a035a0"
+    },
+    {
+      "file": "materials/oscillator/explanation.md",
+      "source": "sessions/2026-12-01-oscillator-attempt-01/final/explanation.md",
+      "selector": null,
+      "source_sha256": "e6c8ad85ad9d1a67ab87c3bf7a0b4115f7529ba0b22934a7d9e83bd84fe38b9c",
+      "sha256": "e6c8ad85ad9d1a67ab87c3bf7a0b4115f7529ba0b22934a7d9e83bd84fe38b9c"
+    },
+    {
+      "file": "materials/oscillator/build.py",
+      "source": "sessions/2026-12-01-oscillator-attempt-01/final/build.py",
+      "selector": null,
+      "source_sha256": "c217c8fc062f5e851d0a55b58ec407c55d50498f673813021e7ca687dad752ae",
+      "sha256": "c217c8fc062f5e851d0a55b58ec407c55d50498f673813021e7ca687dad752ae"
+    },
+    {
+      "file": "materials/oscillator/architecture.json",
+      "source": "sessions/2026-12-01-oscillator-attempt-01/final/architecture.json",
+      "selector": null,
+      "source_sha256": "c563872fa93584da21f0607088950dace17e22f69e35483f26280e40ecab5f6e",
+      "sha256": "c563872fa93584da21f0607088950dace17e22f69e35483f26280e40ecab5f6e"
+    },
+    {
+      "file": "materials/gp/AUTHOR.md",
+      "source": "experiments/gp_pfn/AUTHOR.md",
+      "selector": null,
+      "source_sha256": "bc0e9aa6d535d94ce4e29a209392c4cd7689aad52ad27db44bc2ec9f20529ae4",
+      "sha256": "bc0e9aa6d535d94ce4e29a209392c4cd7689aad52ad27db44bc2ec9f20529ae4"
+    },
+    {
+      "file": "materials/gp/CONTRACT.md",
+      "source": "experiments/gp_pfn/CONTRACT.md",
+      "selector": null,
+      "source_sha256": "e835bb06d40779c5781f185c920d55abbfc9efe2b999ee53444300b2e2d4ca9d",
+      "sha256": "e835bb06d40779c5781f185c920d55abbfc9efe2b999ee53444300b2e2d4ca9d"
+    },
+    {
+      "file": "materials/gp/HARNESS.md",
+      "source": "experiments/gp_pfn/HARNESS.md",
+      "selector": null,
+      "source_sha256": "b9b33b088ae242d4ae7df66b0f9bc0642b162c525d21fca6b4681a17507a54c5",
+      "sha256": "b9b33b088ae242d4ae7df66b0f9bc0642b162c525d21fca6b4681a17507a54c5"
+    },
+    {
+      "file": "materials/gp/explanation.md",
+      "source": "experiments/gp_pfn/records/attempt-01/final/explanation.md",
+      "selector": null,
+      "source_sha256": "3f7bb2c3d0f79b428873fc9c4afc57f32669f4c97645809482ee123f3abfa63f",
+      "sha256": "3f7bb2c3d0f79b428873fc9c4afc57f32669f4c97645809482ee123f3abfa63f"
+    },
+    {
+      "file": "materials/gp/build.py",
+      "source": "experiments/gp_pfn/records/attempt-01/final/build.py",
+      "selector": null,
+      "source_sha256": "ad46b2e20f89052df1212be7f98524bf807b7f22b2dfe7cbb142ff5605e4c976",
+      "sha256": "ad46b2e20f89052df1212be7f98524bf807b7f22b2dfe7cbb142ff5605e4c976"
+    },
+    {
+      "file": "materials/gp/architecture.json",
+      "source": "experiments/gp_pfn/records/attempt-01/final/architecture.json",
+      "selector": null,
+      "source_sha256": "82ce6ea3e1ab91e9f5ce7e71c7e83d7562f1c86beaf0ce961a0a310de9646f9d",
+      "sha256": "82ce6ea3e1ab91e9f5ce7e71c7e83d7562f1c86beaf0ce961a0a310de9646f9d"
+    },
+    {
+      "file": "materials/written/AUTHOR.md",
+      "source": "experiments/written_learner/AUTHOR.md",
+      "selector": null,
+      "source_sha256": "1afde68b735ede5699f1a42a04a091c3300bc139e46e9069b660e95683b6d1b8",
+      "sha256": "1afde68b735ede5699f1a42a04a091c3300bc139e46e9069b660e95683b6d1b8"
+    },
+    {
+      "file": "materials/written/CONTRACT.md",
+      "source": "experiments/written_learner/CONTRACT.md",
+      "selector": null,
+      "source_sha256": "57178da12f9d8b16c0a069779261eb898bda1b00f0e6f4e6225b788247cabd8f",
+      "sha256": "57178da12f9d8b16c0a069779261eb898bda1b00f0e6f4e6225b788247cabd8f"
+    },
+    {
+      "file": "materials/written/HARNESS.md",
+      "source": "experiments/written_learner/HARNESS.md",
+      "selector": null,
+      "source_sha256": "9b09b9c91a69fdf7eb5b010517fc77a4542bc473430fe7c72332a3c1a8b45a09",
+      "sha256": "9b09b9c91a69fdf7eb5b010517fc77a4542bc473430fe7c72332a3c1a8b45a09"
+    },
+    {
+      "file": "materials/written/explanation.md",
+      "source": "sessions/2026-12-02-written-learner-attempt-01/final/explanation.md",
+      "selector": null,
+      "source_sha256": "43f25e59decfd6870e8518d592faa79b1676e91ffbfca6f701164d490c2636c2",
+      "sha256": "43f25e59decfd6870e8518d592faa79b1676e91ffbfca6f701164d490c2636c2"
+    },
+    {
+      "file": "materials/written/build.py",
+      "source": "sessions/2026-12-02-written-learner-attempt-01/final/build.py",
+      "selector": null,
+      "source_sha256": "ac55cf92b6a52715da4d907fa2d66e8d2e2c050dc00dfc94a013218c36e3da0f",
+      "sha256": "ac55cf92b6a52715da4d907fa2d66e8d2e2c050dc00dfc94a013218c36e3da0f"
+    },
+    {
+      "file": "materials/written/architecture.json",
+      "source": "sessions/2026-12-02-written-learner-attempt-01/final/architecture.json",
+      "selector": null,
+      "source_sha256": "eb29af485928538d4dc000e72f6eb4171ce81902a49f962ea1d2a4789a706a95",
+      "sha256": "eb29af485928538d4dc000e72f6eb4171ce81902a49f962ea1d2a4789a706a95"
+    },
+    {
+      "file": "materials/trained/PROTOCOL.txt",
+      "source": "experiments/trained_pfn/PROTOCOL.md",
+      "selector": null,
+      "source_sha256": "27bf29c5b5d44bbac9e62f2a30cd6f842cc0a942f05387f3660e472a163ad066",
+      "sha256": "27bf29c5b5d44bbac9e62f2a30cd6f842cc0a942f05387f3660e472a163ad066"
+    },
+    {
+      "file": "materials/trained/EXTENSION.txt",
+      "source": "experiments/trained_pfn_extension/PROTOCOL.md",
+      "selector": null,
+      "source_sha256": "5acad7eb154a377aeec0d58a2817d3ecddd3ba01df81fe495cfcc47e8f3876ff",
+      "sha256": "5acad7eb154a377aeec0d58a2817d3ecddd3ba01df81fe495cfcc47e8f3876ff"
+    },
+    {
+      "file": "materials/table/AUTHOR.md",
+      "source": "experiments/table_learner/AUTHOR.md",
+      "selector": null,
+      "source_sha256": "3ce748c3bea613eae2ae13984de57e28b85e13e6305fe49f8af4ba47ef3cec71",
+      "sha256": "3ce748c3bea613eae2ae13984de57e28b85e13e6305fe49f8af4ba47ef3cec71"
+    },
+    {
+      "file": "materials/table/CONTRACT.md",
+      "source": "experiments/table_learner/CONTRACT.md",
+      "selector": null,
+      "source_sha256": "511d2f6aefe1e15673becea831a92684c5236854bf7affd9382d78e8715f216f",
+      "sha256": "511d2f6aefe1e15673becea831a92684c5236854bf7affd9382d78e8715f216f"
+    },
+    {
+      "file": "materials/table/HARNESS.md",
+      "source": "experiments/table_learner/HARNESS.md",
+      "selector": null,
+      "source_sha256": "96d4d11a911d45fa919a195e3a1d3f7297e58c7fd2983fdda7721a3dc804f6d1",
+      "sha256": "96d4d11a911d45fa919a195e3a1d3f7297e58c7fd2983fdda7721a3dc804f6d1"
+    },
+    {
+      "file": "materials/table/explanation.md",
+      "source": "experiments/table_learner/reproduction/explanation.md",
+      "selector": null,
+      "source_sha256": "fecf5ea3145cfe8ee9e2484226575dfb10934956d9441adc40702ab75a06aa32",
+      "sha256": "fecf5ea3145cfe8ee9e2484226575dfb10934956d9441adc40702ab75a06aa32"
+    },
+    {
+      "file": "materials/table/build.py",
+      "source": "experiments/table_learner/reproduction/build.py",
+      "selector": null,
+      "source_sha256": "d834efd92f420118e2851f8c6d15847446d696e20085a0f776e0877668cb2221",
+      "sha256": "d834efd92f420118e2851f8c6d15847446d696e20085a0f776e0877668cb2221"
+    },
+    {
+      "file": "materials/table/architecture.json",
+      "source": "experiments/table_learner/reproduction/selected-learner.zip",
+      "selector": "architecture.json",
+      "source_sha256": "8607e8f2a1e39d88914309ddf0e7e60b71fe4dc68e4e5a28700f5a440a14e6b4",
+      "sha256": "cca5cc78db286c48f61898fcf89870f8013c5da6c9bc07408ea09ca5b32ae6bc"
+    },
+    {
+      "file": "materials/mines/AUTHOR.md",
+      "source": "experiments/minesweeper/AUTHOR.md",
+      "selector": null,
+      "source_sha256": "4f41a7d2cf5f7c593e73ac4f08a90e677fed9b283f9dbd04594756e02a42631f",
+      "sha256": "4f41a7d2cf5f7c593e73ac4f08a90e677fed9b283f9dbd04594756e02a42631f"
+    },
+    {
+      "file": "materials/mines/CONTRACT.md",
+      "source": "experiments/minesweeper/CONTRACT.md",
+      "selector": null,
+      "source_sha256": "cdca1fc70e713bca9480e24d12b798233c715872731cba5e1aa3959f2f416d02",
+      "sha256": "cdca1fc70e713bca9480e24d12b798233c715872731cba5e1aa3959f2f416d02"
+    },
+    {
+      "file": "materials/mines/HARNESS.md",
+      "source": "experiments/minesweeper/HARNESS.md",
+      "selector": null,
+      "source_sha256": "c0059bd7ae75145b6a985689bd396b7fb944e3e0713f355131d90bc6e2a6fb96",
+      "sha256": "c0059bd7ae75145b6a985689bd396b7fb944e3e0713f355131d90bc6e2a6fb96"
+    },
+    {
+      "file": "materials/mines/explanation.md",
+      "source": "sessions/2026-12-01-minesweeper-attempt-01/final/explanation.md",
+      "selector": null,
+      "source_sha256": "1267a23d7074f42c89baa43c62813dba6e47ffb42a59c70b3a639a39fcd73ffc",
+      "sha256": "1267a23d7074f42c89baa43c62813dba6e47ffb42a59c70b3a639a39fcd73ffc"
+    },
+    {
+      "file": "materials/mines/build.py",
+      "source": "sessions/2026-12-01-minesweeper-attempt-01/final/build.py",
+      "selector": null,
+      "source_sha256": "2e2ba32f20d2a35d4c116dbc521526261f14980ff04fe806d48815fc6916f0be",
+      "sha256": "2e2ba32f20d2a35d4c116dbc521526261f14980ff04fe806d48815fc6916f0be"
+    },
+    {
+      "file": "materials/mines/architecture.json",
+      "source": "sessions/2026-12-01-minesweeper-attempt-01/final/architecture.json",
+      "selector": null,
+      "source_sha256": "20ce62a149b1e7ea3feda781e65c3b42b1df74cc60bdcf45a0c2417cb5080740",
+      "sha256": "20ce62a149b1e7ea3feda781e65c3b42b1df74cc60bdcf45a0c2417cb5080740"
+    },
+    {
+      "file": "materials/ring/writer-1.txt",
+      "source": "sessions/ring-write/author-one-01/submission/turn-01.txt",
+      "selector": null,
+      "source_sha256": "e2c97277776bdb090d68176ca23f1b9e21f2a9ff8d6f6b82e8b55e0ccad60f82",
+      "sha256": "e2c97277776bdb090d68176ca23f1b9e21f2a9ff8d6f6b82e8b55e0ccad60f82"
+    },
+    {
+      "file": "materials/ring/writer-2.txt",
+      "source": "sessions/ring-write-repeat/author-two-01/submission/turn-01.txt",
+      "selector": null,
+      "source_sha256": "9513d562aa4bce8660d4831ffce9c0b658fddfd21dbb2c4ce54f469e811ee388",
+      "sha256": "9513d562aa4bce8660d4831ffce9c0b658fddfd21dbb2c4ce54f469e811ee388"
+    },
+    {
+      "file": "materials/ring/writer-3.txt",
+      "source": "sessions/ring-write-repeat/author-three-01/submission/turn-01.txt",
+      "selector": null,
+      "source_sha256": "6143198ce666921494f20bebadac2c3bc0dc79ff0200409202b1fc264145fc61",
+      "sha256": "6143198ce666921494f20bebadac2c3bc0dc79ff0200409202b1fc264145fc61"
+    },
+    {
+      "file": "materials/ring/assignment.txt",
+      "source": "prompts/ring-write/author.json",
+      "selector": "initial",
+      "source_sha256": "b4f63f3c2056037424826ad26518c989a73cb63c9c58f86dc0f9890289f9a759",
+      "sha256": "e904c40c294c62fd194cba099ee538560fe0e70657c5062f22d9844e2712d281"
+    },
+    {
+      "file": "materials/ring/constraints.txt",
+      "source": "prompts/ring-write/author.json",
+      "selector": "base",
+      "source_sha256": "b4f63f3c2056037424826ad26518c989a73cb63c9c58f86dc0f9890289f9a759",
+      "sha256": "ff33726a5d0921f4a55f5e46d5a36e6a5044b942a1950b3d0b23fbe7236d932f"
+    },
+    {
+      "file": "materials/edits/assignment.txt",
+      "source": "sessions/2026-11-23-execution/chem-initial-1/input.json",
+      "selector": "user",
+      "source_sha256": "2e392df18fdbe5193d033eebf2b44e6654ad7400e0f92c2cadcc91116be25028",
+      "sha256": "ee3e1b680324218f76b34ed50d1c51f4767bcbd6f712cabde6657d39f0ed8b21"
+    }
+  ]
+}

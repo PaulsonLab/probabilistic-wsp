@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methods, results and limitations · Probabilistic WSP</title>
+  <meta name="description" content="Study-by-study numerical evidence, confidence intervals, nonempty denominators, adverse diagnostics, dataset attributions, and contribution statement for Probabilistic Weight-Space Programming.">
+  <link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="../assets/mark.svg" type="image/svg+xml">
+</head>
+<body>
+
+<header class="site-topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="../index.html"><span class="brand-mark" aria-hidden="true"></span>Probabilistic WSP</a>
+    <nav class="topnav" aria-label="Supplement navigation">
+      <a href="../index.html">← Main Article</a>
+      <a href="#matrix">Claim Matrix</a>
+      <a href="#gp-pfn">GP-PFN</a>
+      <a href="#oscillator">Oscillator</a>
+      <a href="#trained-pfn">Written vs. Trained</a>
+      <a href="#writtentab">WrittenTab</a>
+      <a href="#minesweeper">Minesweeper</a>
+      <a href="#ring-and-edits">Ring &amp; Edits</a>
+      <a href="#credits-and-provenance">Provenance &amp; Attribution</a>
+      <a href="../experiments/index.html">Experiment records</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <header class="hero">
+    <p class="kicker">Technical supplement</p>
+    <h1>Methods, results and limitations</h1>
+    <p class="standfirst">
+      This supplement describes the experiments behind the article in more detail: how we evaluated the networks, what we measured, and where their predictions or internal calculations fell short. The experiments, results and independent verification records are archived at scientific revision <code>fb069f4a2ba4</code>.
+    </p>
+    <div class="byline-grid">
+      <div><strong>Statistical Conventions</strong>TV ∈ [0, 1] (half L1 bin diff) · Forward KL in nats · Table score = 2 × mean pinball loss over nine quantiles</div>
+      <div><strong>Units of Evidence</strong>Author session ≠ training seed ≠ dataset context ≠ individual query forecast</div>
+      <div><strong>Research record</strong>The experimental campaign closed on December 6, 2026, following independent verification.</div>
+    </div>
+  </header>
+
+  <article class="article-body">
+    <p class="source-note prose" id="chart-fallback">Interactive tables require the site scripts. The figures and numerical summaries below can be read without them.</p>
+
+    <!-- 0. CLAIM-TO-EVIDENCE MATRIX -->
+    <section class="exhibit-wrap" id="matrix">
+      <div class="exhibit-card">
+        <div class="exhibit-header">
+          <div>
+            <span class="exhibit-kicker">Results at a glance</span>
+            <h3>What the experiments establish and where their limitations lie</h3>
+          </div>
+          <span class="mode-pill archived">Pinned Revision fb069f4a2ba4</span>
+        </div>
+        <div class="data-table-wrap" tabindex="0">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Study</th>
+                <th>Supplied by Researchers vs. Chosen by AI Author</th>
+                <th>Primary Measured Outcome</th>
+                <th>Limitations and negative findings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>GP-PFN</strong><br>(5,081 nonzeros)</td>
+                <td>Exact 1-D RBF Gaussian process (GP) prior (ℓ = 0.1, σ² = 0.01) &amp; analytic reference supplied; author chose 65-feature + 64-noise orthogonal projection loop.</td>
+                <td>Size-balanced noisy KL <strong>2.18 × 10⁻²⁹ nats</strong> across the <strong>5,120 nonempty</strong> primary queries (of 6,144 total); 70-digit max |Δμ| ≤ 3.01 × 10⁻¹⁵ across 8,192 queries (to <var>n</var> = 64).</td>
+                <td>One author, one RBF prior. With the kernel and observation noise fixed, uncertainty depends on where we measure, not on the observed values. Contradictory readings at the same location do not widen the latent uncertainty band. This held even in the 11σ stress test. CPU latency 19.66 ms vs. 0.027 ms direct Python Cholesky at <var>n</var> = 16 (8 queries).</td>
+              </tr>
+              <tr>
+                <td><strong>Ambiguous Oscillator</strong><br>(14,792 nonzeros)</td>
+                <td>Symmetric continuous frequency law ν ∈ [0.5, 3.5] &amp; σ = 0.15 supplied; author chose 960-node parallel quadrature &amp; shared attention mixture.</td>
+                <td>Mean TV <strong>1.55 × 10⁻¹⁴</strong> (60 freq bins) &amp; <strong>3.50 × 10⁻¹⁴</strong> (82 response bins: [−4, +4] in 0.1 steps + 2 tails) across the <strong>2,560 nonempty</strong> primary queries (of 3,072 total); hypothesis-weight clamp shifts forecast TV by 0.4996–0.5000.</td>
+                <td><strong>1,592 / 2,560</strong> nonempty primary forecasts emitted exact <code>0.0</code> on ≥ 1 positive-density tail bin (max omitted reference mass 3.42 × 10⁻¹⁸), making theoretical expected log loss infinite.</td>
+              </tr>
+              <tr>
+                <td><strong>Written Learner</strong><br>(width 1,064, float64)</td>
+                <td>39-term dictionary on six coordinates (780 structures × 2 noise scales = 1,560 hypotheses) supplied; author tiled 119 workspace tokens with shared 2-column circuit.</td>
+                <td>Mean TV <strong>7.51 × 10⁻⁹</strong> [7.01, 8.06] × 10⁻⁹ across 2,304 unseen primary forecasts; <strong>12/12</strong> passed in each of six diagnostic families (72 cases). A separate bimodal-shape assessment passed on the same twelve feature cases.</td>
+                <td>~10⁻¹⁵ support floor overstates remote tails; loses to dense GP on smooth multivariate GP data (4.309 vs. 3.208 realized log loss).</td>
+              </tr>
+              <tr>
+                <td><strong>Trained PFNs</strong><br>(3 seeds, 1k → 10M)</td>
+                <td>Trained by AdamW on sampled future responses from identical 1,560-hypothesis prior (4 layers, 817,458 <code>float32</code> params/seed, no workspace tokens).</td>
+                <td>Lower loss than the query-conditioned prior at 10k and the covariance-matched Gaussian at 100k; 1M→10M 16-row KL gain <strong>0.0808 nats</strong> [0.0520, 0.1115]; averaged <strong>0.381 nats lower</strong> realized log loss than Written across five shifts.</td>
+                <td>At 10M, single off-axis reading shifted mean event mass by <strong>0.241 vs. 0.996</strong> Bayes (0/12 full interaction cases passed; mean checkerboard shift 0.955); worse by <strong>+0.655 nats</strong> on 3–4 active terms; the trained-minus-written ranked probability score difference was +0.0024 (95% interval −0.0018 to +0.0065). Adding variance of 0.45² to each Bayesian forecast component lowered mean log loss by 0.230 nats on the five shifts.</td>
+              </tr>
+              <tr>
+                <td><strong>WrittenTab</strong><br>(82,854 nonzeros)</td>
+                <td>No statistical law supplied; eight anonymized development source families &amp; 9-quantile interface given. Author designed 27 candidate regressions + heuristic in-context validation scores.</td>
+                <td>20 concealed real families (1,920 forecasts at <var>n</var> = 32): mean Written/Ensemble loss ratio <strong>0.956</strong> (14/20 &lt; 1; 95% upper 0.995; 90.8% coverage). Replacing native scores moved <strong>512/512</strong> fresh forecasts.</td>
+                <td>Missed 0.95 exceptional threshold; Written/TabPFN-v2 = <strong>1.032</strong> [0.997, 1.065] (6/20 &lt; 1); trailed empirical quantiles on pure noise (0.642 vs. 0.575, 79.2% cov); linear gain vs. fixed <strong>+4.06%</strong> missed 5% bar; donor exchange <strong>−0.74%</strong>; initial Cholesky correspondence gate failed.</td>
+              </tr>
+              <tr>
+                <td><strong>Minesweeper</strong><br>(68,292 nonzeros)</td>
+                <td>Rules, board &amp; optional prior factors supplied; author designed constraint propagation, equivalence-class counting, &gt;7-cell heuristic &amp; ≤7-cell subset-based contingent dynamic programming.</td>
+                <td>Won <strong>429/512</strong> (83.8%) beginner &amp; <strong>100/128</strong> (78.1%) intermediate games; across 35 search-active 4×4 endgames (308 legal moves), max win-value error <strong>1.76 × 10⁻⁸</strong> (Positions 848 &amp; 1147).</td>
+                <td><strong>0/32</strong> under 270s expert clock (15/19 timeouts won with up to 900 additional charged seconds per game); on expert field 31 a capacity fallback reported 10⁻¹⁰ at 4.43% exact risk; search, coarse heuristic &amp; min-risk tied at <strong>0 first-click regret on 35/35</strong> endgames.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="prose">
+      <!-- 1. GP-PFN -->
+      <h2 id="gp-pfn"><span class="section-num">Supplement §1</span>GP-PFN · Sequential Conditioning &amp; Tensor Architecture</h2>
+      <p>
+        A single isolated <code>GPT-6.2 Astra</code> session built two valid checkpoints before hidden scoring. The first
+        updated the covariance matrix directly. The selected second checkpoint stores each row as a vector whose inner
+        products are covariances and performs one orthogonal projection per context observation (modified
+        Gram–Schmidt on the joint rows). Each location maps onto 65 Gaussian basis functions centered on [−0.5, 1.5].
+        Each observation also receives its own coordinate among 64 orthogonal noise axes, scaled so that it contributes
+        the observation-noise variance (0.01) to that row’s covariance. The query’s noise coordinates are zero, so the
+        Gram matrix is the joint covariance of the noisy observations and the latent value at the query. </p>
+      <p>The network predicts the mean and variance of the latent function. To evaluate the prediction of a new noisy measurement, we add the known observation-noise variance (0.01) to the predicted latent variance. We report the mean KL divergence with equal weight for each of the five nonempty context sizes (n = 1, 2, 4, 8 and 16). This covers 5,120 of the 6,144 primary queries; the table also shows the empty context and the two larger transfer sizes. Each row compares 1,024 predictions (128 contexts × 8 queries) with the original <code>float64</code> Cholesky calculation. The column headings give the precision of the network.
+      </p>
+      <div class="data-table-wrap" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Context size n</th><th>Float64 noisy KL (nats)</th><th>Float64 mean RMSE</th><th>Float64 latent-SD RMSE</th><th>Float32 noisy KL (nats)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>0 (unconditional prior)</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+            <tr><td>1</td><td>1.06 × 10⁻³⁰</td><td>1.59 × 10⁻¹⁶</td><td>2.39 × 10⁻¹⁶</td><td>3.87 × 10⁻¹⁴</td></tr>
+            <tr><td>2</td><td>2.91 × 10⁻³⁰</td><td>4.18 × 10⁻¹⁶</td><td>3.51 × 10⁻¹⁶</td><td>1.57 × 10⁻¹³</td></tr>
+            <tr><td>4</td><td>5.21 × 10⁻³⁰</td><td>6.24 × 10⁻¹⁶</td><td>4.53 × 10⁻¹⁶</td><td>2.77 × 10⁻¹³</td></tr>
+            <tr><td>8</td><td>1.72 × 10⁻²⁹</td><td>1.06 × 10⁻¹⁵</td><td>6.74 × 10⁻¹⁶</td><td>6.50 × 10⁻¹³</td></tr>
+            <tr><td>16</td><td>8.27 × 10⁻²⁹</td><td>1.69 × 10⁻¹⁵</td><td>1.12 × 10⁻¹⁵</td><td>1.50 × 10⁻¹²</td></tr>
+            <tr><td>32 (transfer)</td><td>2.30 × 10⁻²⁸</td><td>2.14 × 10⁻¹⁵</td><td>2.15 × 10⁻¹⁵</td><td>2.31 × 10⁻¹²</td></tr>
+            <tr><td>64 (transfer)</td><td>6.62 × 10⁻²⁸</td><td>3.29 × 10⁻¹⁵</td><td>4.02 × 10⁻¹⁵</td><td>3.02 × 10⁻¹²</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        In a separate Codex evaluation session, we solved the same GP equations with 70-digit arithmetic for all 8,192 predictions. Against this reference, the largest absolute errors of the <code>float64</code> network were 3.01 × 10⁻¹⁵ in the mean and 4.03 × 10⁻¹⁶ in the latent standard deviation. The original Cholesky calculation itself differed from the 70-digit result by as much as 1.94 × 10⁻¹⁴ in latent standard deviation. This roundoff in the reference explains why the network’s RMSE against it at 64 observations (4.02 × 10⁻¹⁵) exceeds the network’s largest error against the 70-digit solution. Reversing or shuffling observation order across
+        1,536 paired queries yielded max <code>float64</code> differences of 2.66 × 10⁻¹⁵ (mean) and 3.33 × 10⁻¹⁶ (variance).
+      </p>
+      <figure style="margin:1.4em 0;">
+        <a href="../figures/gp-circuit.png" title="Open full-resolution figure"><img src="../figures/gp-circuit.png" alt="Channel-bank diagram and nonzero matrix slices of the written GP-PFN transformer." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+        <figcaption style="font-family:var(--sans);font-size:12.8px;color:var(--muted);margin-top:6px;">
+          <strong>Figure S1.</strong> Channel-bank layout and actual nonzero matrix slices of the written <code>GP-PFN</code>
+          transformer, linking spatial Gaussian features, orthogonal noise axes, attention addressing, and squared-norm readout.
+        </figcaption>
+      </figure>
+
+      <!-- 2. AMBIGUOUS OSCILLATOR -->
+      <h2 id="oscillator"><span class="section-num">Supplement §2</span>Ambiguous Oscillator · Quadrature, Bin Edges &amp; Zero-Tail Audit</h2>
+      <p>
+        Four equally spaced readings of an oscillating signal can leave two ranges of frequencies equally plausible. A fifth reading between sampling times can distinguish them. The network had to keep track of both possibilities to predict the signal at a new time.
+        Astra submitted one numerical build before development scoring. It integrated over 960 possible frequencies, with 16 quadrature nodes in each of 60 bins of width 0.05 on [0.5, 3.5]. For the response it used 80 bins of width 0.1 from −4 to +4 and two open-ended tail bins.
+        Across the primary held-out bank (<var>n</var> ∈ {0, 1, 2, 4, 8, 16}, 128 contexts per size × 4 queries = 3,072
+        queries), the five nonempty sizes contributed 2,560 queries. On those sizes, nominal 90% central intervals covered 89.69% (frequency) and 90.43% (response).
+      </p>
+      <p>
+        <strong>Size transfer &amp; quadrature resolution:</strong> At <var>n</var> = 32 observations (secondary transfer),
+        mean TV was 1.46 × 10⁻⁹ (frequency) and 3.71 × 10⁻⁹ (response), with a worst single-query TV of 9.90 × 10⁻⁷. On that query an independent calculation using Astra’s own frequency grid agreed with the network to within 7.95 × 10⁻¹⁵ TV. The larger discrepancy arose when the reference used a finer grid.
+      </p>
+      <p>
+        <strong>Zero probabilities in the tails.</strong> On 1,592 of the 2,560 nonempty primary response forecasts (461 of 640 contexts), the network assigned exactly zero probability to at least one bin with positive reference probability. These zeros occurred in the network’s ReLU bin-difference readout. The largest total probability omitted from any forecast was only 3.42 × 10⁻¹⁸. Even so, assigning zero probability to a possible outcome has a mathematical consequence: the expected log loss is infinite for those forecasts. The realized test outcomes all fell in bins with positive predicted probability, so the measured log scores were finite (mean response log loss 2.634 nats). The frequency distribution had the same zero-probability problem in 16 of the 640 nonempty contexts.
+      </p>
+
+      <!-- 3. WRITTEN LEARNER & TRAINED PFNS -->
+      <h2 id="trained-pfn"><span class="section-num">Supplement §3</span>Written Learner &amp; 1M–10M Trained PFN Comparison</h2>
+      <p>
+        The structural regression prior draws one or two active terms from a dictionary of 39 candidates on six input
+        coordinates (linear terms, quadratics, sinusoids, thresholds and pairwise products), giving 780 structures.
+        Singletons and pairs receive equal total prior mass, so each singleton carries 19 times the prior weight of each
+        pair. Each structure is combined with one of two observation-noise scales (σ ∈ {0.15, 0.45}), for 1,560
+        structure–noise hypotheses in total.
+      </p>
+      <p>
+        We evaluated the original training checkpoints (1k–1M contexts) on 576 held-out datasets. For the extended training runs (1M–10M), we used 576 newly generated datasets, 64 matched four- versus sixteen-row tasks, 84 diagnostic cases and 80 misspecified datasets. We report the panels separately because they contain different problems.
+      </p>
+      <div class="data-table-wrap" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Panel &amp; Model / Exposure</th><th>KL at n = 4</th><th>KL at n = 8</th><th>KL at n = 16</th><th>Balanced KL (nats)</th><th>Mean TV</th><th>Realized Log Loss</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Original Reserve</strong> · Exact Posterior</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>1.893</td></tr>
+            <tr><td>Original Reserve · Written Learner</td><td>2.87 × 10⁻¹⁶</td><td>3.68 × 10⁻¹⁵</td><td>1.61 × 10⁻¹⁴</td><td>6.74 × 10⁻¹⁵</td><td>7.67 × 10⁻⁹</td><td>1.893</td></tr>
+            <tr><td>Original Reserve · Trained 1k</td><td>1.081</td><td>1.510</td><td>1.675</td><td>1.422 [1.378, 1.466]</td><td>0.665</td><td>3.311</td></tr>
+            <tr><td>Original Reserve · Trained 10k (beat Prior 0.886)</td><td>0.460</td><td>0.857</td><td>1.031</td><td>0.783 [0.732, 0.834]</td><td>0.451</td><td>2.678</td></tr>
+            <tr><td>Original Reserve · Trained 100k (beat Dense GP 0.714)</td><td>0.369</td><td>0.713</td><td>0.854</td><td>0.645 [0.597, 0.694]</td><td>0.392</td><td>2.539</td></tr>
+            <tr><td>Original Reserve · Trained 1M</td><td>0.313</td><td>0.628</td><td>0.730</td><td>0.557 [0.512, 0.603]</td><td>0.361</td><td>2.452</td></tr>
+            <tr><td><strong>Fresh Extension Bank</strong> · Written Learner</td><td>—</td><td>—</td><td>—</td><td>6.67 × 10⁻¹⁵</td><td>7.40 × 10⁻⁹</td><td>—</td></tr>
+            <tr><td>Fresh Extension Bank · Trained 1M</td><td>0.348</td><td>0.681</td><td>0.671</td><td>0.567</td><td>0.363</td><td>2.429</td></tr>
+            <tr><td>Fresh Extension Bank · Trained 3M</td><td>0.344</td><td>0.669</td><td>0.645</td><td>0.553</td><td>0.356</td><td>2.404</td></tr>
+            <tr><td>Fresh Extension Bank · Trained 10M</td><td>0.339</td><td>0.631</td><td>0.591</td><td>0.520</td><td>0.344</td><td>2.378</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="two-col-svg" style="margin:1.4em 0;">
+        <figure style="margin:0;">
+          <a href="../figures/pfn-trajectories.png" title="Open full-resolution figure"><img src="../figures/pfn-trajectories.png" alt="1M to 3M to 10M learning trajectories by context size against prior, dense Gaussian, Bayes, and Written Learner." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+          <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+            <strong>Figure S2.</strong> Fresh-extension forward KL and realized log loss from 1M to 10M contexts per seed across <var>n</var> = 4, 8, 16.
+          </figcaption>
+        </figure>
+        <figure style="margin:0;">
+          <a href="../figures/pfn-evidence-updates.png" title="Open full-resolution figure"><img src="../figures/pfn-evidence-updates.png" alt="Event-probability shifts across all 12 registered cases in feature separation, single joint probe, and balanced checkerboard at 1M, 3M, and 10M." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+          <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+            <strong>Figure S3.</strong> Signed event-probability updates across all 12 registered cases per family: strong response on balanced checkerboards (bottom), weak response on single off-axis readings (middle).
+          </figcaption>
+        </figure>
+      </div>
+
+      <!-- 4. WRITTENTAB -->
+      <h2 id="writtentab"><span class="section-num">Supplement §4</span>WrittenTab · Real-Table Panel, Noise Diagnostics &amp; All 16 Layouts</h2>
+      <p>
+        On the 20 concealed real-world source families, each method emitted nine predictive quantiles
+        (<code>[0.05, 0.10, 0.20, 0.35, 0.50, 0.65, 0.80, 0.90, 0.95]</code>) at 16, 32 (primary), and 64 context
+        rows across six episodes × 16 held-out queries (1,920 primary forecasts at <var>n</var> = 32; 1,621 distinct
+        query groups). Relative to the context empirical forecast at the same size, mean within-source loss ratios
+        across 16 → 32 → 64 rows improved from <strong>0.592 → 0.522 → 0.485</strong> for <code>WrittenTab</code>
+        and <strong>0.603 → 0.545 → 0.506</strong> for the cross-validated statistical ensemble (external
+        <code>TabPFN-v2</code> comparator: <strong>0.597 → 0.510 → 0.462</strong>).
+      </p>
+      <details class="tech-drawer"><summary>How the registered tiers were decided</summary><p><strong>Useful.</strong> We required all 1,920 valid primary forecasts, a mean ratio to empirical quantiles ≤0.85, improvement on at least 12/20 families, and a mean ratio to the practical ensemble ≤1.25. The loss ratio with the original labels versus shuffled labels (a derangement, so no label remained in its original row) had to reach ≤0.95 with a one-sided upper bound below 1. </p><p>Two further checks tested whether the predictions matched the queries. Each forecast was scored against its own outcome and against the 15 other outcomes in that episode. Scoring correctly matched queries reduced loss by 0.9695 empirical-loss units with authentic labels. The benefit exceeded that with shuffled context labels by 0.9682 units. Each value had to reach 0.01, and the one-sided 95% lower bound on the increment had to exceed zero (observed 0.8154). These controls test whether the learner uses each query’s features to place its forecast. </p><p><strong>Competitive.</strong> We also required an upper bound ≤1.10 against the ensemble and mean 90% coverage between 0.82 and 0.96. </p><p><strong>Exceptional.</strong> We additionally required an upper bound ≤0.95, lower loss on at least 14/20 families and a matched 64/16 loss ratio ≤0.92 with upper bound below 1. The tiers were applied in order.</p></details>
+      <div class="data-table-wrap" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr><th>Synthetic / Mechanism Regime (n = 32)</th><th>WrittenTab / Native</th><th>Conventional / Fixed Scores</th><th>Empirical / Donor Exch.</th><th>Key Scientific Interpretation</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Original synthetic · Sparse smooth</td><td>0.261</td><td>0.252 (CV Ensemble)</td><td>0.431 (Empirical)</td><td>Lower loss than empirical quantiles, but higher loss than the CV ensemble (oracle: 0.170).</td></tr>
+            <tr><td>Original synthetic · Switching interaction</td><td>0.538</td><td>0.532 (CV Ensemble)</td><td>0.531 (Empirical)</td><td>At 32 rows, the nominal 90% interval covered 77.1% of outcomes. Quantile loss fell from 0.538 at 32 rows to 0.412 at 64.</td></tr>
+            <tr><td>Original synthetic · Independent noise</td><td>0.642</td><td>0.600 (CV Ensemble)</td><td><strong>0.575</strong> (Empirical)</td><td>Worse than empirical quantiles on independent noise. Nominal 90% intervals covered 79.2% of outcomes.</td></tr>
+            <tr><td>Score-replacement audit · Linear (primary)</td><td>0.27094 (Native)</td><td>0.28242 (Fixed)</td><td>0.26943 (Donor exch.)</td><td>+4.06% [1.08%, 6.96%] vs. fixed (missed 5% bar); −0.56% [−2.09%, +0.72%] vs. donor.</td></tr>
+            <tr><td>Score-replacement audit · Smooth</td><td>0.45165 (Native)</td><td>0.46379 (Fixed)</td><td>0.44990 (Donor exch.)</td><td>+2.62% [−1.11%, +6.47%] vs. fixed; −0.39% vs. donor.</td></tr>
+            <tr><td>Score-replacement audit · Abrupt</td><td>0.43644 (Native)</td><td>0.43227 (Fixed)</td><td>0.43158 (Donor exch.)</td><td>−0.96% [−4.15%, +2.44%] vs. fixed (favors fixed point estimate).</td></tr>
+            <tr><td>Score-replacement audit · Pure noise</td><td>0.60432 (Native)</td><td>0.65364 (Fixed)</td><td>0.59893 (Donor exch.)</td><td>+7.55% [2.55%, 12.83%] vs. fixed dev scores (distinct comparator from empirical quantiles above; 4-regime donor mean −0.74%).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subpanel-card" style="margin:1.4em 0;">
+        <div class="ctrl-bar" style="margin-bottom:10px;">
+          <div class="ctrl-inline">
+            <label for="sup-wt-block-select"><strong>Inspect all 16 matched feature layouts:</strong></label>
+            <select id="sup-wt-block-select"></select>
+          </div>
+          <span id="sup-wt-block-regimes" style="font-size:12.5px;color:var(--muted);"></span>
+        </div>
+        <div class="data-table-wrap" tabindex="0" style="margin:0;">
+          <table class="data-table">
+            <thead>
+              <tr><th>Candidate Family</th><th>Linear-Label Weight</th><th>Pure-Noise Weight</th><th>Fixed Mean Weight</th></tr>
+            </thead>
+            <tbody id="sup-wt-block-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <p>
+        Before computing quantiles, WrittenTab averages the 27 candidate outcomes generated from each context residual row. Keeping all 27 × <var>n</var> outcomes separate would give the same mean, but averaging removes the row-weighted variance among candidates within each row. On the registered 32-row airfoil query, this removed <strong>46.8%</strong> of the variance of the intermediate candidate outcomes (0.737 vs. 1.384, in units of the squared context-response SD).
+      </p><p>We compared the coefficients in the network’s internal registers with those from textbook symmetric Cholesky solves. In the least regularized linear system (nugget 2⁻¹⁴), 12 coefficients on six required streams exceeded the scaled tolerance of 2 × 10⁻⁵. The largest discrepancy was 6.02 × 10⁻⁵ (Figure S4). We stopped that study before evaluating fresh forecasts. The later 16-layout experiment was separately authorized and tested the scores the network actually computed.
+      </p>
+      <figure style="margin:1.4em 0;">
+        <a href="../figures/writtentab-mechanism-probe.png" title="Open full-resolution figure"><img src="../figures/writtentab-mechanism-probe.png" alt="Disclosed 16-row ordered versus shuffled probe weights, midpoint interval widening from 0.000065 to 2.64, and the six streams exceeding the Cholesky coefficient tolerance." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+        <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+          <strong>Figure S4.</strong> Disclosed author probe intervention (A, B: midpoint 90% width 0.000065 → 2.64 units when
+          replacing scores) alongside the failed Cholesky-solve correspondence check (C) in the least-regularized linear system.
+        </figcaption>
+      </figure>
+
+      <!-- 5. MINESWEEPER -->
+      <h2 id="minesweeper"><span class="section-num">Supplement §5</span>Minesweeper · Limits of gameplay and tests of lookahead</h2>
+      <p>
+        The selected Minesweeper transformer was authored in 99.1 minutes (four valid builds, four failed builds). Complete-game outcomes from a
+        guaranteed-safe center opening:
+      </p>
+      <ul>
+        <li><strong>Beginner (9 × 9, 10 mines):</strong> 429 / 512 wins (83.8%, Wilson 95% CI 80.3–86.7%), vs. 400/512 clue deduction, 432/512 exact-risk greedy, and 437/512 information-aware baseline.</li>
+        <li><strong>Intermediate (16 × 16, 40 mines):</strong> 100 / 128 wins (78.1%, CI 70.2–84.4%), beating clue deduction (72/128) by +21.9 percentage points [+4.8, +37.6] on paired minefields (90/128 exact-risk greedy, 93/128 information-aware).</li>
+        <li><strong>Higher density (9 × 9, 15 mines):</strong> 76 / 128 wins (59.4%, CI 50.7–67.5%), vs. 59/128 deduction and 86/128 exact-risk greedy.</li>
+        <li><strong>Expert (16 × 30, 99 mines, 270-second game clock):</strong> 0 / 32 timed wins (13 mine losses, 19 timeouts at ~1.87 s/move). In a retrospective continuation allowing up to 900 additional charged seconds for each of those 19 interrupted games, <strong>15 won and 4 hit mines</strong>.</li>
+      </ul>
+      <div class="two-col-svg" style="margin:1.4em 0;">
+        <figure style="margin:0;">
+          <a href="../figures/minesweeper-games.svg" title="Open full-resolution figure"><img src="../figures/minesweeper-games.svg" alt="Win rates across difficulties and stage-balanced posterior mine-risk accuracy." style="width:100%;border:1px solid var(--rule);border-radius:6px;background:#fff;padding:6px;"></a>
+          <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+            <strong>Figure S5.</strong> Complete-game win rates (left) and sampled beginner posterior risk errors (right; stage-balanced MAE 0.0001174).
+          </figcaption>
+        </figure>
+        <figure style="margin:0;">
+          <a href="../figures/minesweeper-field31.png" title="Open full-resolution figure"><img src="../figures/minesweeper-field31.png" alt="Expert field 31 showing fatal click on B2 (4.43% exact risk clipped to floor) alongside 18 proven-safe squares." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+          <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+            <strong>Figure S6.</strong> Adverse capacity failure on Expert Field 31: when the counter ran out of room, the fallback clipped its estimate to zero and the readout returned 10⁻¹⁰ (exact risk 4.43%) beside 18 proven-safe cells (teal dots).
+          </figcaption>
+        </figure>
+      </div>
+      <p>
+        On six boards selected because a riskier first click gave a better chance of winning, the network missed the optimal move on all six. These boards used a uniform prior over eligible minefields and had too many uncertain cells for the small-state search in Figure 3B. They show where the wider-board policy failed, without telling us how often such positions occur in ordinary play.
+      </p>
+      <p>
+        Above seven internally unresolved cells the network does not search. It breaks ties between squares of equal risk using a neighborhood-safety signal <var>J</var>, and its small-state search requires seven or fewer internally unresolved cells and a successful enumeration of the possible fields. The board shown below (<code>hidden-pair-03</code>, from one of six matched-prior diagnostic families) has nine such cells. D3 and D4 have the same immediate mine probability (1/4) under either prior. Replacing only D3's <var>J</var> signal with its value under the other prior reverses the selected move.
+      </p>
+      <div class="subpanel-card" id="sup-prior-switch" style="margin:1.2em 0;">
+        <div class="ctrl-bar" style="margin-bottom:8px;">
+          <div class="btn-group" role="group" aria-label="Coarse branch prior-switch intervention">
+            <button type="button" class="btn" data-sup-swap="A_orig" aria-pressed="false">Prior A (normal → D3)</button>
+            <button type="button" class="btn" data-sup-swap="B_orig" aria-pressed="true">Prior B (normal → D4)</button>
+            <button type="button" class="btn violet" data-sup-swap="A_swap" aria-pressed="false">Prior A + swap D3 signal J</button>
+            <button type="button" class="btn violet" data-sup-swap="B_swap" aria-pressed="false">Prior B + swap D3 signal J</button>
+          </div>
+        </div>
+        <div class="stat-strip" id="sup-swap-readout" aria-live="polite"></div>
+      </div>
+
+      <!-- 6. RING TRANSPORT & SCIENTIFIC WEIGHT EDITS -->
+      <h2 id="ring-and-edits"><span class="section-num">Supplement §6</span>Ring Transport Priors &amp; Persistent Scientific Weight Edits</h2>
+      <p>
+        <a href="../experiments/ring.html">Ring assignments and submissions</a> · <a href="../experiments/edits.html">Thermodynamic experiment record</a>
+      </p><p>
+        Two earlier experiments tested complementary uses of written weights. The first asked whether an AI could express a physical hypothesis as a useful statistical prior. The second asked whether changing weights in response to measurements would improve predictions of other physical properties.
+      </p>
+      <ul>
+        <li>
+          <strong>Ring directional transport (3 independent tool-free writers):</strong> Given qualitative reversible
+          advection on a ring and an exact Bayesian Gaussian-mixture evaluator, three isolated writers each emitted 49
+          scalars specifying equal prior probabilities for the two directions (0.5 each) and three moving-coordinate harmonic pairs in <var>z</var> = <var>x</var> − <var>t</var>
+          and <var>z</var> = <var>x</var> + <var>t</var> (amplitudes [1, 0.5, 0.25], [1, 0.55, 0.30], and [1, 0.60, 0.35]).
+          The evaluator used those prior features to perform Bayesian conditioning. On 256 unseen single-flow episodes, four sensor readings lifted mean posterior probability on the true pump
+          direction from 0.500 to <strong>0.89371–0.89375</strong> across the three writers. For predicting subsequent readings, their mean log scores exceeded those of a GP given the exact population covariance by 0.0745–0.0761 nats per reading. When simultaneous counter-rotating flows preserved the exact two-point
+          population covariance while violating single-direction transport, all three writers lost
+          <strong>0.221–0.237 nats/reading</strong> to the population GP (Figure S7a).
+        </li>
+        <li>
+          <strong>Persistent thermodynamic model edits (methanol + <var>n</var>-hexane):</strong> After three cloud-point measurements, all three revisions improved their estimates of the compositions of the coexisting liquids. Across fourteen endpoints in the IUPAC evaluation, mean absolute error in mole fraction fell from 0.100–0.142 to <strong>0.0858</strong>. Yet the predicted critical temperature moved away from the evaluated 306.8 K to 314.43 K, and predictions for the heat of mixing also deteriorated. Against independent calorimetry, the mean absolute error in excess enthalpy rose from 341.8–560.5 to <strong>2,513.5–2,514.6 J/mol</strong> (unconstrained fit, 2,515.1 J/mol). At the same near-equimolar composition and temperature (318.15 K), the revised models predicted 5.31 kJ/mol against a measured 0.772 kJ/mol.
+        </li>
+      </ul>
+
+      <div class="data-table-wrap" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Methanol + n-Hexane Model State</th>
+              <th>Implied T<sub>c</sub> (K) (Expt: 306.8 K)</th>
+              <th>Mean binodal error (no split = 1)</th>
+              <th>Excess Enthalpy MAE (J/mol, Savini et al.)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Initial authored weights (3 independent writers)</td><td>306.45 – 307.11</td><td>0.0996 – 0.1420</td><td>341.8 – 560.5</td></tr>
+            <tr><td>After three-point feedback (3 writer-specific revisions)</td><td>314.43</td><td><strong>0.0858</strong></td><td><strong>2,513.5 – 2,514.6</strong></td></tr>
+            <tr><td>Unconstrained continuous fit to cloud points</td><td>314.43</td><td>0.0858</td><td>2,515.1</td></tr>
+            <tr><td>Regular-solution baseline</td><td>300.00</td><td>0.5260 · split predicted for 8/14 endpoints</td><td>226.9</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted);">
+        The regular-solution error includes six unit penalties for missing phase splits. On the eight covered endpoints, its mean absolute error was 0.17054 in hydrocarbon mole fraction. Initial and feedback models covered all fourteen endpoints. <strong>Primary physical measurement sources:</strong> Phase-coexistence binodal and critical temperature
+        (<var>T</var><sub>c</sub> = 306.8 K) from <em>IUPAC Solubility Data Series</em>, Vol. 56, Critical Evaluation,
+        Table 4, pp. 111–112 (<a href="https://iupac.github.io/SolubilityDataSeries/volumes/SDS-56.pdf">SDS-56</a>).
+        Excess-enthalpy calorimetry at 318.15 K and 323.15 K (210 kPa) from C. G. Savini, D. R. Winterhalter, and
+        H. C. Van Ness, <em>J. Chem. Eng. Data</em> 10(2), 171–172 (1965), <a href="https://doi.org/10.1021/je60025a032">doi:10.1021/je60025a032</a>,
+        as tabulated in <a href="https://srd.nist.gov/jpcrdreprint/1.555781.pdf">J. Phys. Chem. Ref. Data 16, Tables 21–22 (1987)</a>.
+      </p>
+
+      <div class="two-col-svg" style="margin:1.4em 0;">
+        <figure style="margin:0;">
+          <a href="../figures/ring-authors.png" title="Open full-resolution figure"><img src="../figures/ring-authors.png" alt="Harmonic variance spectra of three independent Astra writers and paired predictive gains on single flow versus losses on simultaneous flow." style="width:100%;border:1px solid var(--rule);border-radius:6px;"></a>
+          <figcaption style="font-family:var(--sans);font-size:12.5px;color:var(--muted);margin-top:6px;">
+            <strong>Figure S7a.</strong> Three independent ring-transport priors: differing harmonic spectra, near-identical
+            single-flow gains (+0.075 nats) and simultaneous-flow losses (−0.23 nats) vs. the exact population GP.
+          </figcaption>
+        </figure>
+        
+      </div>
+
+      <!-- 7. PROVENANCE, LICENSES & RELEASE REGISTER -->
+      <h2 id="credits-and-provenance"><span class="section-num">Supplement §7</span>Provenance, Attribution &amp; Contributions</h2>
+      <p>
+        I started this project after reading <a href="../index.html#ref-1"><em>Sparks of Weight-Space Programming</em></a>
+        and worked on it in my spare time over a few weeks. I set the scientific scope, refined the questions with
+        GPT-6.2 Astra, and directed the interpretation of the results.
+      </p>
+      <p>
+        I used Astra through OpenAI’s <a href="https://openai.com/science/researcher-access/">ChatGPT for Academic Researchers</a>
+        program. I ran separate sessions for construction and evaluation. The first wrote the programs that built the
+        networks and explained how they worked. The others ran the tests and checked the numerical results against
+        independent calculations.
+      </p>
+      <p>
+        I used Gemini 4 Carbon for the initial article outline and visualizations, then Claude Opus 5.5 to review
+        the writing and refine the exhibits. Google’s <a href="https://ai.google/gemini-for-science/">Gemini for Science</a>
+        program provided complimentary individual access to Antigravity for noncommercial academic research.
+        Codex helped me edit the article, verify the figures against the archive and prepare the interactive publication.
+      </p>
+      <p>
+        I chose MIT for the original software and numerical weights, and CC BY 4.0 for the original article and
+        research materials, to the extent I hold those rights. Third-party materials retain their own terms.
+        The <a href="../NOTICE.html">license notice</a> gives the scope and full texts.
+      </p>
+      <div class="data-table-wrap" tabindex="0">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Component</th>
+              <th>Source</th>
+              <th>Materials in this publication</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Real-table physical examples</strong></td>
+              <td>Concrete Compressive Strength (<a href="https://doi.org/10.24432/C5PK67">Yeh, 1998</a>) and Airfoil Self-Noise (<a href="https://doi.org/10.24432/C5VW2C">Brooks, Pope &amp; Marcolini, 1989</a>), both UCI <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; only predicted quantiles and single observed test targets are plotted.</td>
+              <td>Attributed under CC BY 4.0. The 20-domain summary reports aggregated within-family score ratios without redistributing upstream raw tables.</td>
+            </tr>
+            <tr>
+              <td><strong>Embedded GP &amp; Oscillator weights</strong></td>
+              <td><a href="../exhibits/gp-explorer.html">GP-PFN</a> and <a href="../exhibits/oscillator-explorer.html">Oscillator</a> identify the execution mode inside each exhibit. Live execution uses the original sparse coefficients and browser interpreters.</td>
+              <td>MIT is the selected license for the original weights and interpreters. The exhibits identify archived presets.</td>
+            </tr>
+            <tr>
+              <td id="external-comparator"><strong>External TabPFN-v2 benchmark</strong><br>Built with PriorLabs-TabPFN (checkpoint)<br>Built with TabPFN (software)</td>
+              <td>The January 2025 <a href="https://huggingface.co/Prior-Labs/TabPFN-v2-reg/tree/02a44705ff7790b50cded404bc59adb94da456a1">TabPFN-v2 regression checkpoint</a>,
+              <code>tabpfn-v2-regressor.ckpt</code> (SHA-256 <code>2ab5a07d5c41dfe6db9aa7ae106fc6de898326c2765be66505a07e2868c10736</code>),
+              ran with tabpfn 2.0.9, PyTorch 2.7.1, CPU float32, one thread, seed 0, eight estimators sharing that checkpoint,
+              cached fitting and one query per prediction call. Scores use nine native quantiles.
+              <a href="https://doi.org/10.1038/s41586-024-08328-6">Hollmann et al., Nature (2025)</a>.</td>
+              <td>WrittenTab was developed independently of TabPFN software, weights and predictions. The conventional ensemble was the primary registered comparator.
+              Overlap between the public test sources and TabPFN’s development history cannot be ruled out. Results describe this frozen v2 configuration.
+              We release our measured statistics. The external software, checkpoint and raw predictions are excluded.
+              <a href="../licenses/Prior-Labs-1.0.txt">Software license 1.0</a> · <a href="../licenses/Prior-Labs-1.1.txt">Checkpoint license 1.1</a>.</td>
+            </tr>
+            <tr>
+              <td><strong>Thermodynamic literature measurements</strong></td>
+              <td>Summary table above cites IUPAC SDS-56 and Savini et al. (1965).</td>
+              <td>The published material reports summary errors and cites the underlying measurements.</td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong style="color:var(--ink)">Probabilistic Weight-Space Programming · Technical Supplement</strong><br>
+      Paulson Lab · Scientific archive <code>fb069f4a2ba4</code>
+    </div>
+    <div>
+      <a href="../index.html">← Return to Main Article</a>
+    </div>
+  </div>
+</footer>
+
+<script src="../assets/data.js"></script>
+<script src="../assets/article.js"></script>
+</body>
+</html>
